@@ -67,3 +67,7 @@ JavaScript 语法、数据覆盖及关键逻辑检查通过；尚未由开发端
 | A Sign People Could See | visible, position, significant, complete | 47, 42, 40, 13 |
 
 文章数据同步至 student.html、parent.html、family-test.html，以及首页课程目录；既有文章 ID、页面交互及账号流程保持兼容。内容回归检查：`node tests/reading-library.test.cjs` 和 `node tests/article-catalog.test.cjs`。
+
+## 单词训练（2026-12-20）
+
+正式首页的「单词训练」或 `#words` 可进入听写。学生点击开始后使用浏览器英语语音，支持重听、慢放、例句和键盘作答。词库采用英式拼写。未完成的练习保存在当前浏览器，完成整轮后通过现有家庭学习记录接口同步。家长可在单词训练页查看每轮首答及订正情况。听写使用独立的 dictation-v1 类型，不计入阅读打卡。运行 `node tests/dictation.test.cjs` 可在模拟账号中测试听写流程。
