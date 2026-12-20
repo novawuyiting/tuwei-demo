@@ -1,0 +1,348 @@
+{
+  "id": "midnight-piano-v1",
+  "title": "The Midnight Pianist",
+  "topic": "精读 3 · 时间与因果",
+  "description": "午夜的客厅里响起了钢琴声。谁在弹琴？",
+  "focus": [
+    "midnight",
+    "sound",
+    "keys",
+    "recording",
+    "silent",
+    "decided"
+  ],
+  "kind": "original",
+  "recitation": true,
+  "paragraphs": [
+    [
+      "It was midnight when I heard three low notes from the piano downstairs.",
+      "My sister was asleep beside me.",
+      "Our parents were in the garden with the dog."
+    ],
+    [
+      "I went downstairs and switched on the light.",
+      "The piano stool was empty, but three keys slowly rose together.",
+      "I decided to leave my phone on a shelf to film the piano."
+    ],
+    [
+      "In the morning, we watched the recording.",
+      "At two in the morning, our cat jumped onto the keys to reach the window.",
+      "There was that sound again!"
+    ],
+    [
+      "That evening, I put the stool beside the window.",
+      "The cat used it as a step, and the piano stayed silent all night."
+    ]
+  ],
+  "translations": [
+    "午夜时，我听到楼下的钢琴传来三个低音。",
+    "妹妹正睡在我旁边。",
+    "爸爸妈妈正在花园里陪着狗。",
+    "我走下楼，打开了灯。",
+    "琴凳上空无一人，三个琴键却一起慢慢弹了起来。",
+    "我决定把手机放在架子上，拍下钢琴那边的动静。",
+    "早上，我们一起看了录像。",
+    "凌晨两点，我们的猫跳上琴键，好去够窗户。",
+    "那声音又出现了！",
+    "那天傍晚，我把琴凳放到了窗边。",
+    "猫把它当成了台阶，钢琴一整夜都没再响。"
+  ],
+  "questions": [
+    {
+      "prompt": "Where were the parents at midnight?",
+      "options": [
+        "Downstairs at the piano",
+        "In the garden",
+        "Beside the narrator"
+      ],
+      "correct": 1,
+      "evidence": [
+        0,
+        2
+      ],
+      "explanation": "were 后面的 in the garden 交代地点，with the dog 交代还有谁在场。"
+    },
+    {
+      "prompt": "What did the narrator see BEFORE setting up the phone?",
+      "options": [
+        "A cat on the piano",
+        "A dog near the window",
+        "Three keys moving up"
+      ],
+      "correct": 2,
+      "evidence": [
+        4,
+        5
+      ],
+      "explanation": "当时只看到了琴键回弹。猫跳上琴键是后来从录像中看到的。"
+    },
+    {
+      "prompt": "When did the camera catch the cat on the keys?",
+      "options": [
+        "At two in the morning",
+        "At midnight",
+        "That evening"
+      ],
+      "correct": 0,
+      "evidence": [
+        7
+      ],
+      "explanation": "分开三个时刻。午夜听到声音，凌晨两点拍到猫，早上才看录像。"
+    },
+    {
+      "prompt": "What does “it” mean in “used it as a step”?",
+      "options": [
+        "The window",
+        "The stool",
+        "The shelf"
+      ],
+      "correct": 1,
+      "evidence": [
+        9,
+        10
+      ],
+      "explanation": "回看前一句，被搬到窗边、可以当台阶的东西是琴凳。"
+    },
+    {
+      "prompt": "Why did the piano stay silent the next night?",
+      "options": [
+        "The cat slept outside.",
+        "The phone was off.",
+        "The cat could reach the window without touching the keys."
+      ],
+      "correct": 2,
+      "evidence": [
+        7,
+        9,
+        10
+      ],
+      "explanation": "猫的目的地是窗户。移过去的琴凳提供了另一条路，猫就不用踩琴键了。"
+    }
+  ],
+  "sentenceHelp": [
+    {
+      "pattern": "It was midnight.",
+      "help": "这里的 it 用来表达时间，不指某件东西。试着说「当时是早上七点」。"
+    },
+    {
+      "pattern": "The piano stool was empty.",
+      "help": "找一找主语和 was。把 empty 换成一个地点，试着说「琴凳在窗边」。"
+    },
+    {
+      "pattern": "jumped … to reach …",
+      "help": "to reach the window 说明猫为什么跳。用同样的结构说「我跑到楼下去开门」。"
+    }
+  ],
+  "paragraphPrompt": {
+    "paragraph": 3,
+    "question": "如果把琴凳搬回原处，你觉得今晚可能发生什么？用 because 说出理由。"
+  },
+  "sourceNote": "突围原创精读 · 读懂后可切换到背诵练习 · 非 AEAS 官方试题",
+  "audios": [],
+  "dictionary": {
+    "it": {
+      "meaning": "它；也可作形式主语表示时间"
+    },
+    "was": {
+      "meaning": "是、在（过去式）"
+    },
+    "midnight": {
+      "meaning": "午夜"
+    },
+    "when": {
+      "meaning": "当……时"
+    },
+    "i": {
+      "meaning": "我"
+    },
+    "heard": {
+      "meaning": "听到了"
+    },
+    "three": {
+      "meaning": "三"
+    },
+    "low": {
+      "meaning": "低沉的"
+    },
+    "notes": {
+      "meaning": "音符"
+    },
+    "from": {
+      "meaning": "来自"
+    },
+    "the": {
+      "meaning": "这、那（特指）"
+    },
+    "piano": {
+      "meaning": "钢琴"
+    },
+    "downstairs": {
+      "meaning": "楼下"
+    },
+    "my": {
+      "meaning": "我的"
+    },
+    "sister": {
+      "meaning": "姐姐、妹妹"
+    },
+    "asleep": {
+      "meaning": "睡着的"
+    },
+    "beside": {
+      "meaning": "在……旁边"
+    },
+    "me": {
+      "meaning": "我（宾格）"
+    },
+    "our": {
+      "meaning": "我们的"
+    },
+    "parents": {
+      "meaning": "父母"
+    },
+    "were": {
+      "meaning": "是、在（过去式）"
+    },
+    "in": {
+      "meaning": "在……里"
+    },
+    "garden": {
+      "meaning": "花园"
+    },
+    "with": {
+      "meaning": "带着、用、和……一起"
+    },
+    "dog": {
+      "meaning": "狗"
+    },
+    "went": {
+      "meaning": "去了"
+    },
+    "and": {
+      "meaning": "和、然后"
+    },
+    "switched": {
+      "meaning": "打开了（switched on）"
+    },
+    "on": {
+      "meaning": "在……上、在某一天；get on 表示上车"
+    },
+    "light": {
+      "meaning": "灯"
+    },
+    "stool": {
+      "meaning": "琴凳"
+    },
+    "empty": {
+      "meaning": "空的"
+    },
+    "but": {
+      "meaning": "但是"
+    },
+    "keys": {
+      "meaning": "琴键（复数）"
+    },
+    "slowly": {
+      "meaning": "慢慢地"
+    },
+    "rose": {
+      "meaning": "升起、弹起（rise的过去式）"
+    },
+    "together": {
+      "meaning": "一起"
+    },
+    "decided": {
+      "meaning": "决定了"
+    },
+    "to": {
+      "meaning": "到、向；也可接动词原形"
+    },
+    "leave": {
+      "meaning": "留下、放在"
+    },
+    "phone": {
+      "meaning": "手机"
+    },
+    "a": {
+      "meaning": "一个"
+    },
+    "shelf": {
+      "meaning": "架子"
+    },
+    "film": {
+      "meaning": "拍摄"
+    },
+    "morning": {
+      "meaning": "早晨"
+    },
+    "we": {
+      "meaning": "我们"
+    },
+    "watched": {
+      "meaning": "观看了"
+    },
+    "recording": {
+      "meaning": "录像"
+    },
+    "at": {
+      "meaning": "在（地点或时间点）"
+    },
+    "two": {
+      "meaning": "两"
+    },
+    "cat": {
+      "meaning": "猫"
+    },
+    "jumped": {
+      "meaning": "跳了"
+    },
+    "onto": {
+      "meaning": "跳到……上"
+    },
+    "reach": {
+      "meaning": "够到、到达"
+    },
+    "window": {
+      "meaning": "窗户"
+    },
+    "there": {
+      "meaning": "那里，there was表示出现了"
+    },
+    "that": {
+      "meaning": "那个"
+    },
+    "sound": {
+      "meaning": "声音"
+    },
+    "again": {
+      "meaning": "又一次"
+    },
+    "evening": {
+      "meaning": "傍晚"
+    },
+    "put": {
+      "meaning": "放置"
+    },
+    "used": {
+      "meaning": "使用了"
+    },
+    "as": {
+      "meaning": "当作"
+    },
+    "step": {
+      "meaning": "台阶"
+    },
+    "stayed": {
+      "meaning": "一直保持"
+    },
+    "silent": {
+      "meaning": "无声的"
+    },
+    "all": {
+      "meaning": "整个"
+    },
+    "night": {
+      "meaning": "夜晚"
+    }
+  }
+}

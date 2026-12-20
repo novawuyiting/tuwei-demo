@@ -87,15 +87,32 @@ try{
 },0);
 setTimeout(async()=>{
 try{
- assert.equal(run('Object.keys(ARTICLES).length'),13);
+ assert.equal(run('Object.keys(ARTICLES).length'),16);
  const ids=Array.from(run('Object.keys(ARTICLES)'));
  for(const id of ids){
   run('selectArticle('+JSON.stringify(id)+');session=makeSession();records=[session];stage="read";render()');
   assert.equal(run('SENTENCES.length'),run('TRANSLATIONS.length'),id+' translations');
   assert.equal(run('Array.from(new Set(SENTENCES.join(" ").split(/\\s+/).map(cleanWord))).filter(w=>w&&!DICT[w]).length'),0,id+' dictionary');
   assert.equal(run('ARTICLE.focus.every(w=>DICT[w])'),true,id+' focus definitions');
-  assert.equal(run('ARTICLE.questions.length'),2,id+' question count');
+  const recitation=['window-wave-v1','irish-flag-v1','midnight-piano-v1'].includes(id);
+  assert.equal(run('ARTICLE.questions.length'),recitation?5:2,id+' question count');
   assert.equal(run('ARTICLE.questions.every(q=>q.correct>=0&&q.correct<q.options.length&&q.evidence.length&&q.evidence.every(i=>i>=0&&i<SENTENCES.length))'),true,id+' question references');
+  if(recitation){
+   assert.match(elements.get('main').innerHTML,/背诵练习/);
+   assert.doesNotMatch(elements.get('main').innerHTML,/data-question=/);
+   const picker=elements.get('recallMode');
+   for(const [mode,expected] of [['gap',/____/],['cue',/…/],['memory',/试着从头/],['full',/data-word/]]){
+    picker.value=mode;picker.onchange();assert.match(elements.get('passage').innerHTML,expected);
+   }
+   const prior=spoken.length;elements.get('playAll').onclick();
+   assert.deepEqual(spoken.slice(prior),Array.from(run('SENTENCES')));
+   run('stage="review";render()');
+   assert.match(elements.get('main').innerHTML,/data-question="4"/);
+   assert.match(elements.get('main').innerHTML,/拆句与仿说/);
+   run('session.answers=ARTICLE.questions.map(q=>q.correct);session.evidenceAnswers=ARTICLE.questions.map(q=>q.evidence[0])');
+   assert.equal((run('comprehensionMarkup()').match(/你找到了一句相关依据/g)||[]).length,5);
+   continue;
+  }
   assert.deepEqual(Array.from(run('AUDIO_SAMPLES.map(a=>a.voice).sort()')),['Natasha','Ryan','Sonia','William'],id+' voices');
   for(const sample of run('AUDIO_SAMPLES')){
    assert.ok(/^audio\/[A-Za-z0-9_.-]+\.mp3$/.test(sample.data),id+' relative audio path');
@@ -104,7 +121,7 @@ try{
   assert.doesNotMatch(elements.get('main').innerHTML,/sampleFlow|loadSampleMarks|data-question=/,id+' read first');
  }
  run('stage="training";render()');
- assert.equal((elements.get('main').innerHTML.match(/class="panel article-card"/g)||[]).length,13);
+ assert.equal((elements.get('main').innerHTML.match(/class="panel article-card"/g)||[]).length,16);
  run('records=[];selectArticle("school-club-v1");session=makeSession();session.status="finished";session.recordings=[{id:"saved",blob:new Blob(["voice"]),seconds:20}];records.push(session);selectArticle("garden-v1");session=makeSession();session.marks.empty={kind:"不会读",source:"学生手动确认"};records.push(session);const draftId=session.id;openReading("small-steps-v1");session.marks.progress={kind:"不懂词义",source:"学生手动确认"};openReading("garden-v1")');
  assert.equal(run('session.id===draftId'),true,'old recording sessions and marks survive article changes');
  assert.equal(run('readingState("school-club-v1").label'),'已完成');
@@ -116,7 +133,7 @@ try{
  assert.match(fetched,/small-steps-v1_classroom_Natasha\.mp3$/);assert.equal(context.downloadedName,'TUWEI_small-steps-v1_classroom_Natasha.mp3');assert.equal(button.disabled,false);
  context.fetch=async()=>{throw new Error('offline')};await button.onclick();assert.match(elements.get('toast').textContent,/下载未完成/);assert.equal(button.disabled,false);
  assert.ok(Buffer.byteLength(fs.readFileSync(htmlPath,'utf8'))<250000,'page does not download all audio eagerly');
- console.log('Passed thirteen-article regression: full dictionaries/translations, 26 evidence-based questions, 52 valid audio files, old session preservation, read-first UI, and audio download success/failure.');
+ console.log('Passed sixteen-article regression: full dictionaries/translations, 41 evidence-based questions, 52 valid audio files and 3 device-voice readings, old session preservation, read-first UI, and audio download success/failure.');
 }catch(e){console.error(e);process.exitCode=1}
 },30);
 setTimeout(async()=>{

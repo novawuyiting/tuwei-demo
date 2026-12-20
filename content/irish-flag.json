@@ -1,0 +1,317 @@
+{
+  "id": "irish-flag-v1",
+  "title": "A Flag for Room Six",
+  "topic": "精读 2 · 国籍与日期",
+  "description": "两间教室、两面旗子。只看国名，能把旗子送对吗？",
+  "focus": [
+    "irish",
+    "ireland",
+    "indian",
+    "india",
+    "opposite",
+    "instead"
+  ],
+  "kind": "original",
+  "recitation": true,
+  "paragraphs": [
+    [
+      "On the first of May, our school held a food fair.",
+      "I had two flags to deliver, one for Ireland and one for India."
+    ],
+    [
+      "The list on my phone said, “Irish cooks in Room Six, Indian cooks in Room Nine.”",
+      "I put the flag of Ireland outside Room Six."
+    ],
+    [
+      "A girl with a tray of bread stopped me.",
+      "“Check the date,” she said.",
+      "My list was from the last day of April."
+    ],
+    [
+      "A new list for the first of May was on the wall opposite me.",
+      "The two groups had swapped rooms.",
+      "I took the Irish flag to Room Nine instead."
+    ]
+  ],
+  "translations": [
+    "五月一日，我们学校举办了美食节。",
+    "我负责送两面国旗，一面是爱尔兰的，一面是印度的。",
+    "我手机上的名单写着：“爱尔兰厨师在六号教室，印度厨师在九号教室。”",
+    "我把爱尔兰国旗放在六号教室外。",
+    "一个端着一盘面包的女孩叫住了我。",
+    "“看看日期。”她说。",
+    "我的名单是四月最后一天的。",
+    "我对面的墙上贴着一张五月一日的新名单。",
+    "两组人已经互换了教室。",
+    "我改把爱尔兰国旗送到了九号教室。"
+  ],
+  "questions": [
+    {
+      "prompt": "Which country are the Irish cooks from?",
+      "options": [
+        "India",
+        "Ireland",
+        "England"
+      ],
+      "correct": 1,
+      "evidence": [
+        1,
+        2,
+        3,
+        9
+      ],
+      "explanation": "Ireland 是国家名，Irish 表示爱尔兰的。把两张名单和旗子联系起来看。"
+    },
+    {
+      "prompt": "When was the list on the phone written?",
+      "options": [
+        "On the last day of April",
+        "On the first of May",
+        "On the last day of May"
+      ],
+      "correct": 0,
+      "evidence": [
+        6
+      ],
+      "explanation": "问的是手机名单的日期。美食节在五月一日，两者相差一天。"
+    },
+    {
+      "prompt": "Who stopped the narrator?",
+      "options": [
+        "A cook with a phone",
+        "A boy with a flag",
+        "A girl with a tray"
+      ],
+      "correct": 2,
+      "evidence": [
+        4
+      ],
+      "explanation": "with a tray of bread 修饰 girl，动作是 stopped。"
+    },
+    {
+      "prompt": "Where was the list for the day of the fair?",
+      "options": [
+        "On a tray",
+        "On the wall",
+        "On the phone"
+      ],
+      "correct": 1,
+      "evidence": [
+        0,
+        7
+      ],
+      "explanation": "先确认美食节是哪天，再找同一天的名单。was 后面的 on the wall 交代地点。"
+    },
+    {
+      "prompt": "Where should the Indian flag go on the day of the fair?",
+      "options": [
+        "Room Six",
+        "Room Nine",
+        "The text gives no clue."
+      ],
+      "correct": 0,
+      "evidence": [
+        2,
+        8,
+        9
+      ],
+      "explanation": "原先印度组在九号，互换后去了六号。最后一句只写了爱尔兰国旗，需要自己推回另一组。"
+    }
+  ],
+  "sentenceHelp": [
+    {
+      "pattern": "Ireland → Irish",
+      "help": "试着用两种方式介绍一位爱尔兰厨师。She is from Ireland. / She is Irish. 再换成 India 和 Indian。"
+    },
+    {
+      "pattern": "on the first of May",
+      "help": "说具体日期用 on。照这个结构说出五月三日和六月十二日。"
+    },
+    {
+      "pattern": "The list was on the wall.",
+      "help": "把地点放回 was 后面，意思更清楚。再说「两面旗子在门旁边」，想想要用 is 还是 are。"
+    }
+  ],
+  "paragraphPrompt": {
+    "paragraph": 3,
+    "question": "用自己的话告诉送旗子的同学，两面旗子各送去哪间教室？怎样知道手机上的名单过期了？"
+  },
+  "sourceNote": "突围原创精读 · 读懂后可切换到背诵练习 · 非 AEAS 官方试题",
+  "audios": [],
+  "dictionary": {
+    "on": {
+      "meaning": "在……上、在某一天；get on 表示上车"
+    },
+    "the": {
+      "meaning": "这、那（特指）"
+    },
+    "first": {
+      "meaning": "第一、第一日"
+    },
+    "of": {
+      "meaning": "……的"
+    },
+    "may": {
+      "meaning": "五月"
+    },
+    "our": {
+      "meaning": "我们的"
+    },
+    "school": {
+      "meaning": "学校"
+    },
+    "held": {
+      "meaning": "举办了"
+    },
+    "a": {
+      "meaning": "一个"
+    },
+    "food": {
+      "meaning": "食物"
+    },
+    "fair": {
+      "meaning": "集市、美食节"
+    },
+    "i": {
+      "meaning": "我"
+    },
+    "had": {
+      "meaning": "有；had swapped 表示此前已互换"
+    },
+    "two": {
+      "meaning": "两"
+    },
+    "flags": {
+      "meaning": "旗子（复数）"
+    },
+    "to": {
+      "meaning": "到、向；也可接动词原形"
+    },
+    "deliver": {
+      "meaning": "送到"
+    },
+    "one": {
+      "meaning": "一、一个"
+    },
+    "for": {
+      "meaning": "给、为了、对应；wait for 表示等待"
+    },
+    "ireland": {
+      "meaning": "爱尔兰（国家）"
+    },
+    "and": {
+      "meaning": "和、然后"
+    },
+    "india": {
+      "meaning": "印度（国家）"
+    },
+    "list": {
+      "meaning": "名单"
+    },
+    "my": {
+      "meaning": "我的"
+    },
+    "phone": {
+      "meaning": "手机"
+    },
+    "said": {
+      "meaning": "说、上面写着"
+    },
+    "irish": {
+      "meaning": "爱尔兰的、爱尔兰人"
+    },
+    "cooks": {
+      "meaning": "厨师们"
+    },
+    "in": {
+      "meaning": "在……里"
+    },
+    "room": {
+      "meaning": "房间、教室"
+    },
+    "six": {
+      "meaning": "六"
+    },
+    "indian": {
+      "meaning": "印度的、印度人"
+    },
+    "nine": {
+      "meaning": "九"
+    },
+    "put": {
+      "meaning": "放置"
+    },
+    "flag": {
+      "meaning": "旗子"
+    },
+    "outside": {
+      "meaning": "在……外面"
+    },
+    "girl": {
+      "meaning": "女孩"
+    },
+    "with": {
+      "meaning": "带着、用、和……一起"
+    },
+    "tray": {
+      "meaning": "托盘"
+    },
+    "bread": {
+      "meaning": "面包"
+    },
+    "stopped": {
+      "meaning": "叫住了"
+    },
+    "me": {
+      "meaning": "我（宾格）"
+    },
+    "check": {
+      "meaning": "核对"
+    },
+    "date": {
+      "meaning": "日期"
+    },
+    "she": {
+      "meaning": "她"
+    },
+    "was": {
+      "meaning": "是、在（过去式）"
+    },
+    "from": {
+      "meaning": "来自"
+    },
+    "last": {
+      "meaning": "最后的"
+    },
+    "day": {
+      "meaning": "一天"
+    },
+    "april": {
+      "meaning": "四月"
+    },
+    "new": {
+      "meaning": "新的"
+    },
+    "wall": {
+      "meaning": "墙"
+    },
+    "opposite": {
+      "meaning": "在……对面"
+    },
+    "groups": {
+      "meaning": "组（复数）"
+    },
+    "swapped": {
+      "meaning": "互换了"
+    },
+    "rooms": {
+      "meaning": "房间（复数）"
+    },
+    "took": {
+      "meaning": "拿到了、带去了"
+    },
+    "instead": {
+      "meaning": "改为、代替"
+    }
+  }
+}

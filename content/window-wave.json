@@ -1,0 +1,326 @@
+{
+  "id": "window-wave-v1",
+  "title": "The Boy at the Bus Stop",
+  "topic": "精读 1 · 代词与句子主干",
+  "description": "男孩每天都在车站等，车来了却不上去。他在等什么？",
+  "focus": [
+    "curious",
+    "decide",
+    "waiting",
+    "driver",
+    "waves",
+    "with"
+  ],
+  "kind": "original",
+  "recitation": true,
+  "paragraphs": [
+    [
+      "Every morning, a boy with a blue backpack stands at the bus stop outside my house.",
+      "He never gets on the bus.",
+      "I am curious, so I decide to ask him why."
+    ],
+    [
+      "“I'm waiting for my brother,” he says.",
+      "“Does he take this bus to school?” I ask.",
+      "“No, he drives it.”"
+    ],
+    [
+      "A bus turns the corner.",
+      "The driver gives the boy a little wave.",
+      "The boy waves back with both hands and runs home."
+    ],
+    [
+      "The next morning, I join him.",
+      "This time the driver sees four hands in the air."
+    ]
+  ],
+  "translations": [
+    "每天早上，一个背着蓝色书包的男孩站在我家门外的公交车站。",
+    "他从不上车。",
+    "我很好奇，于是决定问问他为什么。",
+    "“我在等我哥哥。”他说。",
+    "“他坐这辆车去上学吗？”我问。",
+    "“不，他开这辆车。”",
+    "一辆公交车拐过街角。",
+    "司机朝男孩轻轻挥了挥手。",
+    "男孩举起双手挥了挥，就跑回了家。",
+    "第二天早上，我也跟他一起等。",
+    "这一次，司机看见空中举起了四只手。"
+  ],
+  "questions": [
+    {
+      "prompt": "Where is the bus stop?",
+      "options": [
+        "Outside the boy’s school",
+        "Outside the narrator’s house",
+        "Around the corner from the house"
+      ],
+      "correct": 1,
+      "evidence": [
+        0
+      ],
+      "explanation": "outside my house 里的 my 指讲故事的“我”。"
+    },
+    {
+      "prompt": "Which words give the main subject and verb of the first sentence?",
+      "options": [
+        "A backpack stands.",
+        "A boy waits.",
+        "A boy stands."
+      ],
+      "correct": 2,
+      "evidence": [
+        0
+      ],
+      "explanation": "with a blue backpack 说明男孩背着什么。先找 a boy，再找他的动作 stands。"
+    },
+    {
+      "prompt": "Who is “he” in “he drives it”?",
+      "options": [
+        "The brother",
+        "The boy with the backpack",
+        "The narrator"
+      ],
+      "correct": 0,
+      "evidence": [
+        3,
+        4,
+        5
+      ],
+      "explanation": "接着上一句的问题读，问的是哥哥坐不坐这班车。回答中的 he 仍指哥哥，it 指公交车。"
+    },
+    {
+      "prompt": "Why does the boy go home without getting on?",
+      "options": [
+        "He misses the bus.",
+        "He has seen his brother.",
+        "He has forgotten his bag."
+      ],
+      "correct": 1,
+      "evidence": [
+        3,
+        5,
+        7,
+        8
+      ],
+      "explanation": "男孩等的是开车的哥哥。两人打过招呼，他就可以回家了。"
+    },
+    {
+      "prompt": "Whose hands does the driver see on the second morning?",
+      "options": [
+        "The boy’s and his brother’s",
+        "Two passengers’",
+        "The boy’s and the narrator’s"
+      ],
+      "correct": 2,
+      "evidence": [
+        8,
+        9,
+        10
+      ],
+      "explanation": "第一天男孩举起双手，第二天“我”也加入了。把两天的画面连起来就能解释 four hands。"
+    }
+  ],
+  "sentenceHelp": [
+    {
+      "pattern": "a boy with …",
+      "help": "先说 A boy stands. 再给男孩加一个特征。试着说「一个戴红帽子的男孩站在门口」。"
+    },
+    {
+      "pattern": "wait for / get on",
+      "help": "等人用 wait for，乘车上车用 get on。如果在车站等朋友，你会怎么说？"
+    },
+    {
+      "pattern": "decide to + 动词",
+      "help": "I decide to ask him why. 换成「我决定跟他一起等」。"
+    }
+  ],
+  "paragraphPrompt": {
+    "paragraph": 3,
+    "question": "最后一句没写 wave。你能说说司机看见了什么，为什么和昨天不同吗？"
+  },
+  "sourceNote": "突围原创精读 · 读懂后可切换到背诵练习 · 非 AEAS 官方试题",
+  "audios": [],
+  "dictionary": {
+    "every": {
+      "meaning": "每个"
+    },
+    "morning": {
+      "meaning": "早晨"
+    },
+    "a": {
+      "meaning": "一个"
+    },
+    "boy": {
+      "meaning": "男孩"
+    },
+    "with": {
+      "meaning": "带着、用、和……一起"
+    },
+    "blue": {
+      "meaning": "蓝色的"
+    },
+    "backpack": {
+      "meaning": "双肩包"
+    },
+    "stands": {
+      "meaning": "站立"
+    },
+    "at": {
+      "meaning": "在（地点或时间点）"
+    },
+    "the": {
+      "meaning": "这、那（特指）"
+    },
+    "bus": {
+      "meaning": "公交车"
+    },
+    "stop": {
+      "meaning": "站点"
+    },
+    "outside": {
+      "meaning": "在……外面"
+    },
+    "my": {
+      "meaning": "我的"
+    },
+    "house": {
+      "meaning": "房子"
+    },
+    "he": {
+      "meaning": "他"
+    },
+    "never": {
+      "meaning": "从不"
+    },
+    "gets": {
+      "meaning": "gets on表示上车"
+    },
+    "on": {
+      "meaning": "在……上、在某一天；get on 表示上车"
+    },
+    "i": {
+      "meaning": "我"
+    },
+    "am": {
+      "meaning": "是（与I搭配）"
+    },
+    "curious": {
+      "meaning": "好奇的"
+    },
+    "so": {
+      "meaning": "所以"
+    },
+    "decide": {
+      "meaning": "决定"
+    },
+    "to": {
+      "meaning": "到、向；也可接动词原形"
+    },
+    "ask": {
+      "meaning": "询问"
+    },
+    "him": {
+      "meaning": "他（宾格）"
+    },
+    "why": {
+      "meaning": "为什么"
+    },
+    "i'm": {
+      "meaning": "I am的缩写"
+    },
+    "waiting": {
+      "meaning": "正在等"
+    },
+    "for": {
+      "meaning": "给、为了、对应；wait for 表示等待"
+    },
+    "brother": {
+      "meaning": "哥哥、弟弟"
+    },
+    "says": {
+      "meaning": "说"
+    },
+    "does": {
+      "meaning": "助动词，用于提问"
+    },
+    "take": {
+      "meaning": "乘坐"
+    },
+    "this": {
+      "meaning": "这"
+    },
+    "school": {
+      "meaning": "学校"
+    },
+    "no": {
+      "meaning": "不"
+    },
+    "drives": {
+      "meaning": "驾驶"
+    },
+    "it": {
+      "meaning": "它；也可作形式主语表示时间"
+    },
+    "turns": {
+      "meaning": "转弯"
+    },
+    "corner": {
+      "meaning": "街角"
+    },
+    "driver": {
+      "meaning": "司机"
+    },
+    "gives": {
+      "meaning": "给，give a wave表示挥手"
+    },
+    "little": {
+      "meaning": "小小的"
+    },
+    "wave": {
+      "meaning": "挥手"
+    },
+    "waves": {
+      "meaning": "挥手（第三人称单数）"
+    },
+    "back": {
+      "meaning": "回应，wave back表示挥手回应"
+    },
+    "both": {
+      "meaning": "两只都"
+    },
+    "hands": {
+      "meaning": "手（复数）"
+    },
+    "and": {
+      "meaning": "和、然后"
+    },
+    "runs": {
+      "meaning": "跑"
+    },
+    "home": {
+      "meaning": "回家"
+    },
+    "next": {
+      "meaning": "接下来的"
+    },
+    "join": {
+      "meaning": "加入"
+    },
+    "time": {
+      "meaning": "次、时候"
+    },
+    "sees": {
+      "meaning": "看见"
+    },
+    "four": {
+      "meaning": "四"
+    },
+    "in": {
+      "meaning": "在……里"
+    },
+    "air": {
+      "meaning": "空中"
+    }
+  }
+}

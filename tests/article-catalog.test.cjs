@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const root=path.join(__dirname,'..');
 const readHtml=name=>JSON.parse(fs.readFileSync(path.join(root,name),'utf8').match(/const ARTICLE_LIBRARY=(.*?);\nconst ARTICLES=/s)[1]);
 const library=readHtml('student.html');
-assert.equal(library.length,13);
-assert.equal(new Set(library.map(a=>a.id)).size,13);
+assert.equal(library.length,16);
+assert.equal(new Set(library.map(a=>a.id)).size,16);
 for(const page of ['parent.html','family-test.html'])assert.deepEqual(readHtml(page),library,page+' must offer same content');
 for(const name of ['home-data.js','home-demo-data.js']){
  const lessons=JSON.parse(fs.readFileSync(path.join(root,name),'utf8').match(/window.(?:AEAS_LESSONS|DEMO_LESSONS)=(.*);/s)[1]);
@@ -24,4 +24,14 @@ for(const slug of ['missing-voices','paper-bridge','bag-repair','club-roles','vi
  for(const word of a.focus)assert.ok(text.includes(word),a.id+' contextual focus word '+word);
  for(const sample of a.audios)assert.ok(sample.duration>45&&sample.duration<120,a.id+' full audio duration');
 }
-console.log('Passed catalog consistency: 13 articles across student, parent and lesson lists; five source files, focus words, translations, paragraph prompts and full audio metadata.');
+for(const slug of ['window-wave','irish-flag','midnight-piano']){
+ const a=JSON.parse(fs.readFileSync(path.join(root,'content',slug+'.json'),'utf8'));
+ assert.deepEqual(library.find(x=>x.id===slug+'-v1'),a);
+ assert.ok(a.recitation);
+ assert.equal(a.questions.length,5);
+ assert.equal(a.sentenceHelp.length,3);
+ assert.equal(a.paragraphs.length,4);
+ assert.equal(a.focus.length,6);
+ assert.equal(a.translations.length,a.paragraphs.flat().length);
+}
+console.log('Passed catalog consistency: 16 articles across student, parent and lesson lists; eight source files, focus words, translations, paragraph prompts and full audio metadata.');
