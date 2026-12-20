@@ -4,7 +4,7 @@ const saved=new Map(),spoken=[],calls=[];
 const ctx=vm.createContext({crypto:require('node:crypto').webcrypto,console,
   addEventListener(){},removeEventListener(){},localStorage:{getItem:key=>saved.get(key)||null,setItem:(k,v)=>saved.set(k,v)},
   SpeechSynthesisUtterance:class {constructor(text){this.text=text}},
-  speechSynthesis:{resume(){},cancel(){},getVoices:()=>[{lang:'en-AU',localService:true}],speak:u=>spoken.push(u)},
+  speechSynthesis:{resume(){},cancel(){},getVoices:()=>[{lang:'en-AU',localService:true},{lang:'en-GB',localService:true}],speak:u=>spoken.push(u)},
   document:{createElement:()=>({})}});
 ctx.window=ctx;
 vm.runInContext(read('dictation.js'),ctx);
@@ -37,6 +37,9 @@ const type=value=>{root.querySelector('#wd-answer').value=value;root.querySelect
 (async()=>{
  let unmount=mountStudent();hit('start');assert.equal(saved.size,0);
  const first=spoken.at(-1).text;assert.ok(names.includes(first));assert.ok(!root.html.includes('>'+first+'<'));
+ assert.equal(spoken.at(-1).lang,'en-AU');
+ hit('voice');assert.equal(spoken.at(-1).lang,'en-GB');assert.equal(spoken.at(-1).text,first);
+ spoken.at(-1).onstart();spoken.at(-1).onend();assert.match(root.querySelector('#wd-status').textContent,/已播放 · 英式英语/);
  hit('slow');assert.ok(spoken.at(-1).rate<0.9);hit('sentence');assert.match(spoken.at(-1).text,new RegExp(first,'i'));
  type('测试');assert.equal(calls.length,0);type('xx');assert.match(root.html,/<mark>/);
  hit('next');assert.ok(!root.html.includes('>'+first+'<'));type(first);assert.match(root.html,/订正成功/);hit('next');

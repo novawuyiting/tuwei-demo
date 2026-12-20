@@ -78,19 +78,40 @@ window.Dictation = (() => {
   }
   const speaker=`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 8.5q3 3.5 0 7M19 5.5q6 6.5 0 13"/></svg>`;
   const wave=`<svg viewBox="0 0 220 90" class="wd-wave" aria-hidden="true">${[7,15,10,28,18,46,25,14,36,60,39,76,48,26,16,35,22,54,32,18,28,13,7].map((n,i)=>`<rect x="${i*9+7}" y="${45-n/2}" rx="3" width="5" height="${n}" fill="${i%5===0?'#f3b666':i%3===0?'#bde8d0':'#73bca7'}"/>`).join('')}</svg>`;
-  function speak(text,slow,notice){
+  let speaking=null, fallbackTimer, accentIndex=0;
+  const accents=['en-AU','en-GB','en-US'];
+  const accentNames=['澳式英语','英式英语','美式英语'];
+  function stopVoice(){
+    speaking=null;
+    window.clearTimeout?.(fallbackTimer);
+    window.speechSynthesis?.cancel();
+  }
+  function speak(text,slow,notice,alternate=false){
     const engine=window.speechSynthesis;
     if(!engine||!window.SpeechSynthesisUtterance){notice('这台设备暂不支持朗读。请换用带英语语音的 Chrome 或 Safari。');return}
-    engine.cancel();
+    stopVoice();
     const voices=engine.getVoices().filter(v=>/^en[-_]/i.test(v.lang));
-    const voice=['en-AU','en-GB','en-US'].map(lang=>voices.find(v=>v.lang===lang&&v.localService)||voices.find(v=>v.lang===lang)).find(Boolean)||voices[0];
+    const available=accents.map((lang,i)=>{
+      const matching=voices.filter(v=>v.lang.replace('_','-').toLowerCase()===lang.toLowerCase());
+      const voice=matching.find(v=>v.localService&&/Karen|Daniel|Samantha/i.test(v.name))||
+        matching.find(v=>v.localService&&v.default)||matching.find(v=>v.localService&&!/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Zarvox/i.test(v.name))||matching[0];
+      return {voice,lang,label:accentNames[i]};
+    }).filter(item=>item.voice||!voices.length);
+    if(!available.length)available.push({voice:voices[0],lang:voices[0].lang,label:'英语'});
+    if(alternate)accentIndex++;
+    accentIndex%=available.length;
+    const {voice,lang,label}=available[accentIndex];
     const u=new SpeechSynthesisUtterance(text);
+    speaking=u;
     if(voice)u.voice=voice;
-    u.lang=voice?.lang||'en-AU';u.rate=slow?0.62:0.9;
-    u.onstart=()=>notice('正在朗读…');
-    u.onend=()=>notice('');
-    u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))notice('没有读出声音，请检查设备的英语语音和音量，再点一次播放。')};
-    try{engine.resume();engine.speak(u)}catch{notice('朗读失败，请点击重听，或更换浏览器。')}
+    u.lang=lang;u.rate=slow?0.62:0.9;
+    const note=msg=>{if(speaking===u)notice(msg)};
+    note('正在准备朗读…');
+    u.onstart=()=>{if(speaking===u)window.clearTimeout?.(fallbackTimer);note('正在朗读 · '+label)};
+    u.onend=()=>{if(speaking!==u)return;note('已播放 · '+label);speaking=null;window.clearTimeout?.(fallbackTimer)};
+    u.onerror=()=>{if(speaking!==u)return;note('朗读中断，请点「换语音」或检查设备的英语语音。');speaking=null;window.clearTimeout?.(fallbackTimer)};
+    fallbackTimer=window.setTimeout?.(()=>note('如未听到声音，请点「换语音」重试。'),4200);
+    try{if(engine.paused)engine.resume();engine.speak(u)}catch{u.onerror()}
   }
   function mount({root,member,cloud,send,reload}){
     const parent=member.role==='parent';
@@ -136,7 +157,7 @@ window.Dictation = (() => {
       }).join('');
     }
     function menu(){
-      window.speechSynthesis?.cancel();
+      stopVoice();
       window.speechSynthesis?.getVoices();
       const s=stats(), due=s.filter(x=>x.ready), weak=s.filter(x=>x.weak), mastered=s.filter(x=>x.streak>=3);
       const next=plan(s), all=rounds(), draft=local.draft;
@@ -177,7 +198,7 @@ window.Dictation = (() => {
         <div class="wd-box wd-quiz">
           <div class="wd-listen"><button id="wd-play" aria-label="重听单词">${speaker}</button>
           <div><h2>${d.miss?'再拼一次':'听音，写单词'}</h2><div class="wd-note">${special||'可重复播放'}</div></div></div>
-          <div class="wd-controls"><button id="wd-repeat">重听</button><button id="wd-slow">慢放</button><button id="wd-sentence">听例句</button></div>
+          <div class="wd-controls"><button id="wd-repeat">重听</button><button id="wd-slow">慢放</button><button id="wd-sentence">听例句</button><button id="wd-voice">换语音</button></div>
           <div id="wd-status" role="status" class="wd-note"></div>
           <form id="wd-form" autocomplete="off">
             <input id="wd-answer" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" autocorrect="off"
@@ -189,14 +210,14 @@ window.Dictation = (() => {
         </div>`);
       const input=find('#wd-answer'),status=find('#wd-status');
       const notice=s=>{status.textContent=s};
-      function play(text=word,slow=false){
+      function play(text=word,slow=false,alternate=false){
         input.focus({preventScroll:true});
-        speak(text,slow,notice);
+        speak(text,slow,notice,alternate);
       }
       on('#wd-pause',()=>{if(!d.miss&&!d.answers.length)local.draft=null;menu()});
-      on('#wd-play',()=>play());on('#wd-repeat',()=>play());on('#wd-slow',()=>play(word,true));on('#wd-sentence',()=>play(info[2]));
+      on('#wd-voice',()=>play(word,false,true));on('#wd-play',()=>play());on('#wd-repeat',()=>play());on('#wd-slow',()=>play(word,true));on('#wd-sentence',()=>play(info[2]));
       function submit(typed){
-        window.speechSynthesis?.cancel();
+        stopVoice();
         const at=new Date().toISOString();
         if(typed!==word){
           d.miss??={first:typed,at,errors:0};
@@ -235,7 +256,7 @@ window.Dictation = (() => {
         </div>`);
       const status=find('#wd-status');
       on('#wd-again',()=>speak(word,false,s=>status.textContent=s));
-      on('#wd-next',()=>{window.speechSynthesis?.cancel();if(round)result(round);else question()});
+      on('#wd-next',()=>{stopVoice();if(round)result(round);else question()});
       find('#wd-next').focus({preventScroll:true});
     }
     function result(round){
@@ -252,7 +273,7 @@ window.Dictation = (() => {
     const retry=()=>void flush();
     window.addEventListener('online',retry);
     menu();retry();
-    return ()=>{active=false;window.removeEventListener('online',retry);window.speechSynthesis?.cancel()};
+    return ()=>{active=false;window.removeEventListener('online',retry);stopVoice()};
   }
   return {mount,isWord,progress,plan,names,diff,norm,day,firstScore};
 })();
