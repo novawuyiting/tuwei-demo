@@ -9,6 +9,7 @@ for(const f of ['parent.html','student.html','family-test.html','home-demo.html'
 }
 const ctx=vm.createContext({window:{AEAS_LESSONS:lessons},document:{getElementById:()=>({})},indexedDB:{open:()=>({})}});
 const run=s=>vm.runInContext(s,ctx);
+run(read('reading-streak.js'));
 run(src.slice(0,src.lastIndexOf('(async()=>')));
 const ids=()=>Array.from(run('home()').matchAll(/data-article="(\d+)"/g),m=>+m[1]);
 const row=(i,status='finished',month=1,extra={})=>({article:lessons[i].id,status,created:'2026-'+String(month).padStart(2,'0')+'-01T00:00:00Z',...extra});
@@ -17,6 +18,8 @@ ctx.rows=rows;
 for(const role of ['student','parent']){
  run('identity={member:{role:"'+role+'"}};records=[];filter="all"');
  assert.deepEqual(ids().slice(0,3),[13,14,15]);
+ assert.match(run('home()'),/阅读打卡日历/);
+ assert.equal(run('home()').includes('data-daily-index="13"'),role==='student');
  run('records=rows');
  assert.equal(ids().length,16);
  assert.deepEqual(ids().slice(-5),[4,3,2,1,0]);
@@ -36,6 +39,7 @@ assert.deepEqual(lessons.map(l=>l.id),JSON.parse(read('home-data.js').split('=')
 console.log('Reading order passed: both roles, stable links, unfinished and blank records, counts, filters and review priority.');
 const reader=read('student.html').split('<script>')[1].split('</script>')[0];
 const local=vm.createContext({window:{addEventListener(){}},document:{addEventListener(){},getElementById:()=>({})},setInterval(){},crypto:require('node:crypto').webcrypto});
+vm.runInContext(read('reading-streak.js'),local);
 vm.runInContext(reader.slice(0,reader.lastIndexOf('\n(async()=>')),local);
 local.rows=rows.map(r=>({...r,recordings:r.status==='finished'?[{id:'clip'}]:[]}));
 const localIds=vm.runInContext('records=rows;localOrder().map(a=>a.lesson.id)',local);

@@ -12,6 +12,7 @@ context.speechSynthesis={getVoices:()=>[{lang:'en-GB',localService:true}],cancel
 vm.createContext(context);
 const path=require('node:path');const htmlPath=path.join(__dirname,'../student.html');const scriptText=fs.readFileSync(htmlPath,'utf8').split('<script>')[1].split('</script>')[0];let source=scriptText;
 source=source.slice(0,source.lastIndexOf('\n(async()=>'));
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../reading-streak.js'),'utf8'),context);
 vm.runInContext(source,context);
 const run=s=>vm.runInContext(s,context);
 (async()=>{
@@ -47,6 +48,10 @@ run('stage="review";render()');await elements.get('toFinish').onclick();assert.e
 run('session.recordings.push({id:"clip1",seconds:45,blob:new Blob(["test"],{type:"audio/webm"})});session.answers=[1,0]');
 assert.match(run('questionSummary(session)'),/2 题选择正确/);
 await elements.get('toFinish').onclick();assert.equal(run('session.status'),'finished');
+assert.match(elements.get('finishStreak').textContent,/今天打卡成功/);
+run('stage="home";render()');
+assert.match(elements.get('readingStreak').innerHTML,/今天 已打卡/);
+run('stage="finish";render()');
 assert.equal(run('progressData().week'),1);
 run('stage="training";render()');assert.match(elements.get('main').innerHTML,/A Different Kind of School Club/);assert.match(elements.get('main').innerHTML,/A Garden for Everyone/);
 run('parentRecordId=gardenSession.id;stage="parent";render()');assert.match(elements.get('main').innerHTML,/<h2>A Garden for Everyone<\/h2>/);assert.doesNotMatch(elements.get('main').innerHTML,/G 的模拟反馈/);
