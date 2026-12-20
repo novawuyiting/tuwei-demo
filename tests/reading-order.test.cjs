@@ -14,7 +14,7 @@ run(src.slice(0,src.lastIndexOf('(async()=>')));
 const ids=()=>Array.from(run('home()').matchAll(/data-article="(\d+)"/g),m=>+m[1]);
 const row=(i,status='finished',month=1,extra={})=>({article:lessons[i].id,status,created:'2026-'+String(month).padStart(2,'0')+'-01T00:00:00Z',...extra});
 const rows=[...Array.from({length:19},()=>row(0)),row(1,'finished',3),row(2),row(3,'draft',4,{activeSeconds:30}),row(4,'draft',6,{answers:[0]}),row(5,'draft'),row(6,'finished',7,{sample:true}),row(0,'draft',9,{marks:{a:{}}})];
-ctx.rows=rows;
+ctx.rows=rows;ctx.location={};
 for(const role of ['student','parent']){
  run('identity={member:{role:"'+role+'"}};records=[];filter="all"');
  assert.deepEqual(ids().slice(0,3),[13,14,15]);
@@ -22,6 +22,15 @@ for(const role of ['student','parent']){
  assert.equal(run('home()').includes('data-daily-index="13"'),role==='student');
  run('records=rows');
  assert.equal(ids().length,16);
+ if(role==='student'){
+  for(const [i,key] of [[0,'start'],[3,'article'],[13,'start']]){
+   run('openLesson('+i+')');
+   const url=new URL(ctx.location.href,'https://example.invalid/');
+   assert.equal(url.pathname,'/student.html');
+   assert.ok(url.searchParams.has('v'));
+   assert.equal(url.searchParams.get(key),lessons[i].id);
+  }
+ }
  assert.deepEqual(ids().slice(-5),[4,3,2,1,0]);
  assert.match(run('home()'),/已完成 19 次/);
  assert.match(run('stats()'),/3<small[^>]*> \/ 16/);

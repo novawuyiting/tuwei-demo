@@ -28,13 +28,14 @@ const view=async search=>{
  for(const l of lessons){
   const prior={id:'original',article:l.id,status:'finished',recordings:[{id:'audio'}],created:'2026-12-02T01:00:00Z'};
   ctx.initialRows=[prior];
-  await view('?start='+l.id);
+  await view('?v=19&start='+l.id);
   assert.equal(get('familyPanel').hidden,true);
   assert.equal(run('stage'),'read');
   assert.ok(get('main').innerHTML.includes('<h1>'+l.title+'</h1>'));
   assert.ok(get('main').innerHTML.includes('id="passage"'));
   assert.equal(ctx.location.searchParams.get('article'),l.id);
   assert.ok(!ctx.location.searchParams.has('start'));
+  assert.equal(ctx.location.searchParams.get('v'),'19');
   await run('session.activeSeconds=15;persist()');
   assert.equal(run('records.length'),1,'passive views must not create a draft');
   assert.equal(prior.recordings[0].id,'audio');
