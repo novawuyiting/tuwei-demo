@@ -77,6 +77,11 @@ function listen(n,b){
   saved.set(key,JSON.stringify({pending:[],drafts:{class:draft(names.slice(7))}}));
   let close=start();
   assert.doesNotMatch(root.html,/wd-bank-|wd-banks|选择词库|第一组|第二组|\b[AB][12]\b/);
+  assert.ok(root.html.includes('单词航海图'));
+  hit('land-3');
+  assert.ok(root.querySelector('#wd-port-log').innerHTML.includes('极光港的航海日志'));
+  hit('port-1');
+  assert.ok(root.querySelector('#wd-port-log').innerHTML.includes('椰林岛的航海日志'));
   hit('resume-0');
   const batch=listen(8,'class');
   assert.deepEqual(batch.slice().sort(),[...names.slice(7)].sort());
@@ -137,6 +142,8 @@ function listen(n,b){
   close();mount({root,cloud,member:{...student,role:'parent'}});
   assert.ok(!root.html.includes('id="wd-daily"'));
   assert.ok(root.html.includes('翻译 7 / 8'));
+  assert.ok(root.html.includes('1,133'));
+  assert.ok(root.html.includes('6,867'));
   assert.ok(root.html.includes('填空 7 / 7'));
   if(process.env.AEAS_TEST_CONTRACT){
     const {LearningService,MemoryStore}=await import(process.env.AEAS_TEST_CONTRACT);

@@ -71,12 +71,6 @@ details.wd-note a{color:#276b61}
 }
 .wd-memory h3{margin:0}
 .wd-gain{font-size:13px;color:#377565}
-.wd-totals{display:grid;grid-template-columns:repeat(3,1fr);margin-top:24px}
-.wd-totals div+div{border-left:1px solid #e5ece5;padding-left:clamp(12px,4vw,52px)}
-.wd-totals b{display:block;font-size:32px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
-.wd-totals div:first-child b,.wd-total-note b{color:#217863}
-.wd-totals span{font-size:14px;color:#5c736c}
-.wd-memory .wd-bar{margin:16px 0;height:8px}
 .wd-memory .wd-note{margin:0 0 16px}
 .wd-memory .wd-vocab{border-top:1px solid #e5ece5}
 .wd-memory .wd-vocab:last-child{margin-bottom:-8px}
@@ -85,7 +79,58 @@ details.wd-note a{color:#276b61}
 .wd-total-note{font-size:17px;text-align:center}
 .wd-total-note b{font-size:24px}
 @media(max-width:600px){
-  .wd-totals b{font-size:26px}
-  .wd-totals span{font-size:13px}
   .wd-memory .wd-gain{font-size:12px}
 }
+.wd-chart{margin:20px 0;border:1px solid #c8e2db;border-radius:21px;background:#fff;overflow:hidden}
+.wd-maphead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 27px 5px;background:linear-gradient(#eefaf5,#dcf4ee)}
+#word-trainer .wd-maphead h2{margin:0 0 5px;font-size:22px;letter-spacing:.02em}
+.wd-maphead span,.wd-distance small{color:#4d746a;font-size:13px}
+.wd-distance{color:#31665a;text-align:right;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wd-distance strong{font-weight:700;font-size:32px;line-height:1.1;color:#185e4e}
+.wd-distance small{display:block;margin-top:4px;font-weight:400}
+.wd-sea{width:100%;height:auto;display:block}
+.wd-ports{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 13px 12px;gap:6px;background:linear-gradient(#9adee0,#e7f8f4)}
+.wd-ports button{display:grid;justify-items:center;gap:4px;padding:10px 4px 13px;cursor:pointer;color:#245d58;background:transparent;border-color:transparent;border-radius:14px}
+.wd-ports button:hover{background:#ffffff67}
+.wd-ports button[aria-pressed=true]{background:#fff;box-shadow:0 2px 6px #135e5112;border-color:#ffffff}
+.wd-ports button small{font-size:11px;letter-spacing:.08em}
+.wd-ports button b{font-size:17px}
+.wd-ports button span{font-size:13px;font-variant-numeric:tabular-nums}
+.wd-ports button>i{height:5px;background:#44877924;border-radius:6px;width:72%;max-width:105px;margin-top:5px}
+.wd-ports i i,.wd-mile i{display:block;background:#2d866f;border-radius:inherit;height:100%}
+.wd-island{display:flex;align-items:center;gap:16px;margin:22px 27px 14px}
+.wd-flag{display:grid;place-items:center;background:#fff2d8;width:50px;height:50px;border-radius:50%;flex:none}
+.wd-steps{flex:1;font-size:15px}
+.wd-steps span{float:right;color:#54736c;font-size:14px;font-variant-numeric:tabular-nums}
+.wd-mile{height:8px;border-radius:6px;overflow:hidden;background:#f2eee3;margin:9px 0}
+.wd-mile i{background:#f2aa49}
+.wd-steps p,.wd-port-words p,.wd-capacity{color:#54736c;font-size:13px;line-height:1.6;margin:0}
+.wd-port-words{margin:0 27px;padding:14px 0;border-top:1px solid #e2efeb}
+.wd-port-words summary{cursor:pointer;font-size:14px;color:#296859;line-height:1.6}
+.wd-port-words p{margin:10px 0}
+.wd-chips{display:flex;flex-wrap:wrap;font-size:13px;gap:6px;max-height:220px;overflow:auto;color:#5c736c}
+.wd-chips span{display:inline-block;padding:6px 10px;background:#e3f4ed;color:#1b6050;border-radius:9px}
+.wd-capacity{margin:0 27px 18px}
+.wd-total-note b{color:#217863}
+@media(prefers-reduced-motion:no-preference){
+ .wd-boat{animation:wd-bob 3.8s ease-in-out infinite;transform-origin:0 0}
+ @keyframes wd-bob{0%,100%{transform:translateY(1px) rotate(2deg)}50%{transform:translateY(-3px) rotate(-3deg)}}
+}
+@media(max-width:600px){
+ .wd-maphead{padding:16px 14px 6px;gap:4px}
+ #word-trainer .wd-maphead h2{font-size:19px}
+ .wd-distance{font-size:13px}.wd-distance strong{font-size:25px}
+ .wd-maphead span,.wd-distance small{font-size:11px}
+ .wd-ports{padding:0 6px 8px;gap:2px}.wd-ports button{padding:7px 0 9px;gap:3px}
+ .wd-ports button b{font-size:14px}
+ .wd-ports button span,.wd-ports button small{font-size:11px}
+ .wd-island{margin:16px 13px 12px;gap:10px}
+ .wd-flag{width:35px;height:35px}.wd-flag svg{width:19px}
+ .wd-steps{font-size:14px}.wd-steps span{font-size:12px}
+ .wd-port-words,.wd-capacity{margin-left:14px;margin-right:14px}.wd-port-words summary{font-size:13px}
+}
+.wd-waters{position:relative}
+.wd-waters .wd-land{position:absolute;top:4%;height:68%;width:19%;min-height:0;padding:0;transform:translateX(-50%);background:transparent;border:none;border-radius:50%}
+.wd-waters .wd-land:hover{background:#fff2;outline:2px dashed #ffffffa6}
+.wd-today{margin:10px 0 18px;padding-block:20px}
+.wd-today p{margin:7px 0 15px}

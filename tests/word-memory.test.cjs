@@ -43,7 +43,7 @@ assert.notDeepEqual(batch([],0,'another'),start);
 assert.deepEqual(batch([record(0,start)],0),start);
 const journey=[],encountered=new Set();
 let tier=0;
-for(let n=0;n<250;n++){
+for(let n=0;n<300;n++){
   const list=batch(journey,n);
   assert.equal(list.length,7);
   assert.equal(new Set(list).size,7);
@@ -57,6 +57,26 @@ for(let n=0;n<250;n++){
   const today=record(n,list);
   assert.ok(isDaily(today));journey.push(today);
 }
-assert.equal(encountered.size,287);
-assert.equal(check(journey,250).learned.length,287);
-console.log('Daily memory passed: ordered random sets, Beijing days, cross-bank history, first attempts, lapse and 250-day progression.');
+assert.equal(encountered.size,319);
+assert.equal(check(journey,300).learned.length,319);
+console.log('Daily memory passed: ordered random sets, Beijing days, cross-bank history, first attempts, lapse and 300-day progression.');
+const {stageOf,voyage,seaChart}=ctx.window.Dictation;
+const initial=voyage(check([]));
+assert.deepEqual(Array.from(initial.stages,s=>s.size),[2000,2000,2000,867]);
+assert.deepEqual(Array.from(initial.stages,s=>s.ready),[208,54,21,36]);
+assert.equal(initial.stages[0].next,10);
+assert.equal(stageOf.size,6867);
+const mastered=voyage(check(journey,300));
+assert.equal(mastered.total,319);
+assert.equal(mastered.stages.reduce((n,s)=>n+s.count,0),319);
+const ten=Array.from(stageOf.keys()).slice(0,10);
+const flag=voyage(check([0,1,3].map(d=>record(d,ten))));
+assert.equal(flag.stages[0].next,25);
+assert.equal(flag.stages[0].flags,1);
+assert.equal(flag.stages[0].count,10);
+for(const total of [0,1,10,1999,2000,4000,6000,8000]){
+  const svg=seaChart({...flag,total});
+  assert.doesNotMatch(svg,/NaN|undefined|Infinity/);
+  assert.match(svg,/8,000/);
+}
+console.log('Voyage passed: stage capacities, unique totals, flags, four islands and arrival.');

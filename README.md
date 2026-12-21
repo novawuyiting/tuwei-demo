@@ -76,7 +76,7 @@ JavaScript 语法、数据覆盖及关键逻辑检查通过；尚未由开发端
 
 首版课堂 15 词分为 7 词和 8 词，现已合并。三轮练习按同一批词依次听写、选出语境中的中文义、键入句子缺词，各轮独立记录首答。试练使用内存，不占用正式草稿，不上传。旧版无 bank 字段的听写归入课堂。新版合并了各词库的记录，三轮完成后上传一条记录。
 
-CEFR-J 听写覆盖 A1 1066、A2 1244、B1 2140、B2 2417 个词头（含短语和变体组）。保留原表 7799 条词性记录，按原始词头去重并取最低等级，保留大小写有区别的词头。分级听写接受源表的变体，课堂按英式动词 practise 判分。本站补充释义、例句和练习，287 词支持三轮，其中包含课堂 15 词。CEFR-J 仅作分级参考。
+CEFR-J 听写覆盖 A1 1066、A2 1244、B1 2140、B2 2417 个词头（含短语和变体组）。保留原表 7799 条词性记录，按原始词头去重并取最低等级，保留大小写有区别的词头。分级听写接受源表的变体，课堂按英式动词 practise 判分。本站补充释义、例句和练习，319 词支持三轮，其中包含课堂 15 词。CEFR-J 仅作分级参考。
 
 The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from http://www.cefr-j.org/download.html on 1/20/2020. © Tono Laboratory, TUFS. Distributed via [Open Language Profiles](https://github.com/openlanguageprofiles/olp-en-cefrj). Changes include compact encoding and grouping by headword. The source authors do not provide the Chinese glosses or exercises.
 
@@ -86,4 +86,8 @@ The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of For
 
 学生端和家长端都不需要选择词库。按北京时间、学生标识和此前的记录确定当天的 7 个不同单词。新词在带有释义、例句的词中按 CEFR-J 层级和长度分组，组内随机。先排到期复习，按积压量最多优先取 4、5 或 6 个，有新词时至少加入 1 个。完成后只能回顾当天这组，其他练习折叠显示。上一天已经作答但未提交的练习可以接着完成，按完成日期记账。
 
-同一词跨来源合并，每个北京时间自然日只取该词首次完成的三轮成绩。连续 3 个不同练习日三项首答全对算已记住，间隔未练不清零，再次答错回到巩固中。复习候选间隔依次为 1、2、10、30、90 天，出错后次日重新加入复习候选。仅听写计为练过，试练不保存。运行 `node tests/word-memory.test.cjs` 验证 250 天模拟进度。
+同一词跨来源合并，每个北京时间自然日只取该词首次完成的三轮成绩。连续 3 个不同练习日三项首答全对算已记住，间隔未练不清零，再次答错回到巩固中。复习候选间隔依次为 1、2、10、30、90 天，出错后次日重新加入复习候选。仅听写计为练过，试练不保存。运行 `node tests/word-memory.test.cjs` 验证 300 天模拟进度。
+
+## 单词航海图
+
+8,000 词为远航目标，四站各 2,000 词。按 CEFR-J 等级、单词长度区间、原表顺序依次归入灯塔湾、椰林岛、鲸歌礁、极光港。各站已有 2,000、2,000、2,000、867 个词头，其中 208、54、21、36 个词可完成三轮。后续新增词头应保持已有分站稳定。旗帜按各站当前记住的词数显示。地图上的船表示总数，站间采用非线性距离方便看清早期进展。点击岛屿只查看进度，不影响当天选词。

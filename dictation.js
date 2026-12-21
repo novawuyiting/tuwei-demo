@@ -131,6 +131,91 @@ window.Dictation = (() => {
     const band=Math.max(0,levels.indexOf(meta.get(word)?.level));
     return band*3+(word.length<=5?0:word.length<=7?1:2);
   }
+  // The same stage boundaries are used for the map and both exercise queues.
+  const stageSize=2000, ports=['灯塔湾','椰林岛','鲸歌礁','极光港'];
+  const goal=stageSize*ports.length;
+  const orderedWords=levels.flatMap(b=>banks[b]||[]).sort((a,b)=>difficulty(a)-difficulty(b));
+  const stageOf=new Map(orderedWords.map((w,i)=>[w,Math.floor(i/stageSize)]));
+  const number=n=>n.toLocaleString('en-US');
+  const tier=w=>(stageOf.get(w)??0)*20+difficulty(w);
+  const flags=[10,25,50,100,200,350,500,750,1000,1250,1500,1750,2000];
+  function voyage(report){
+    const stages=ports.map((name,i)=>{
+      const here=x=>(stageOf.get(x.word)??0)===i;
+      const learned=report.learned.filter(here),learning=report.learning.filter(here);
+      const size=orderedWords.slice(i*stageSize,(i+1)*stageSize).length;
+      const ready=dailyPool.filter(w=>stageOf.get(w)===i).length;
+      const count=learned.length;
+      const next=flags.find(n=>n>count);
+      return {name,learned,learning,count,next,size,ready,flags:flags.filter(n=>n<=count).length};
+    });
+    // The boat traces the total distance. Individual islands report only their own words.
+    const nextStage=stages.findIndex(s=>s.count<s.ready);
+    return {stages,total:report.learned.length,active:nextStage===-1?3:nextStage};
+  }
+  function seaChart(v){
+    const {total,stages}=v;
+    const stops=[[41,150],[161,151],[340,121],[527,161],[728,124]];
+    const frac=Math.min(total/stageSize,ports.length),i=Math.min(ports.length-1,Math.floor(frac));
+    // Place early flags closer together in word count so a small gain is visible on the chart.
+    const t=Math.sqrt(frac-i);
+    const [x,y]=stops[i], [u,z]=stops[i+1];
+    const cx=(x+u)/2,cy=(y+z)/2+(i%2?44:24);
+    const bx=(1-t)**2*x+2*(1-t)*t*cx+t*t*u,by=(1-t)**2*y+2*(1-t)*t*cy+t*t*z;
+    const line=stops.slice(1).map(([b,c],j)=>{
+      const [a,d]=stops[j];
+      return `Q${(a+b)/2} ${(c+d)/2+(j%2?44:24)} ${b} ${c}`;
+    });
+    const shore=(x,y,theme,art,j)=>`<g transform="translate(${x} ${y})">
+      <ellipse rx="71" ry="20" cy="6" fill="#65c4be" opacity=".34"/>
+      <ellipse rx="63" ry="17" cy="4" fill="none" stroke="#fbfff0" stroke-width="3" stroke-dasharray="103 15 35 6"/>
+      <path d="M-54 2Q-51-8-33-10L22-10Q50-8 54 1Q51 14 5 14Q-45 14-54 2" fill="#e5a961"/>
+      <ellipse rx="54" ry="11" fill="#ffe0a0"/><ellipse rx="43" ry="8" cy="-4" fill="${theme}"/>
+      ${art}
+      ${stages[j].flags?`<g transform="translate(38 -3)"><path d="M0 0V-38" stroke="#285656" stroke-width="3"/><path d="M0-38L26-30L0-22Z" fill="#f26545" stroke="white" stroke-width="1.5"/></g>`:''}
+      </g>`;
+    return `<svg class="wd-sea" viewBox="0 0 800 202" role="img" aria-label="四段航程，已记住 ${number(total)} 个单词，目的地 8,000 词">
+      <defs>
+        <linearGradient id="wd-lagoon" x2="0" y2="1"><stop stop-color="#dcf4ee"/><stop offset="1" stop-color="#9adee0"/></linearGradient>
+        <pattern id="wd-ripple" width="127" height="46" patternUnits="userSpaceOnUse">
+          <path d="M8 15q5 4 10 0t10 0m56 20h12m5 0h5" stroke="#fff" opacity=".7" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+        </pattern>
+        <g id="wd-palm"><path d="M0 0Q-9-24 2-45" stroke="#915b35" fill="none" stroke-width="6"/>
+          <path d="M2-44Q-11-66-31-48Q-13-51 2-44Q-23-48-22-25Q-12-39 2-44Q20-44 25-27Q30-48 2-44Q16-58 32-49Q18-68 2-44" fill="#196b55"/>
+          <path d="M2-44Q-6-59 5-73Q12-57 2-44Q-14-39-9-21Q-1-31 2-44" fill="#41a45f"/>
+          <circle r="4" cx="2" cy="-42" fill="#f5a64e"/></g>
+        <g id="wd-pine"><path d="M0 0V-15" stroke="#745636" stroke-width="4"/><path d="M0-44L-10-22H-6L-15-7H15L6-22H10Z" fill="#216b61"/><path d="M0-44L0-7H15L6-22H10Z" fill="#104d4c"/></g>
+        <g id="wd-birds" fill="none" stroke="#397779" stroke-width="2.6" stroke-linecap="round"><path d="M0 0q6-3 12 4q3-8 10-8m5 15q4-2 8 2q3-5 7-5"/></g>
+      </defs>
+      <rect width="800" height="202" fill="url(#wd-lagoon)"/><rect width="800" height="202" fill="url(#wd-ripple)"/>
+      <path d="M-10 28Q170-4 203 37T460 50T830 22M-10 35Q170 3 203 44T460 57T830 29" stroke="#f6fff4" stroke-width="2" opacity=".45" fill="none"/>
+      <use href="#wd-birds" x="37" y="49"/><use href="#wd-birds" x="394" y="42"/><use href="#wd-birds" x="576" y="61"/>
+      <path d="M41 150 ${line.join(' ')}" stroke="#458d91" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="4 10" fill="none"/>
+      <path d="M41 150 ${line.slice(0,i).join(' ')} Q${x+t*(cx-x)} ${y+t*(cy-y)} ${bx} ${by}" stroke="#136b61" stroke-width="4" fill="none"/>
+      ${shore(131,105,'#82bd77',`<use href="#wd-pine" transform="translate(-29 -4) scale(.77)"/><use href="#wd-pine" x="20" y="-6"/>
+        <path fill="#fffaf0" d="M-16-5L-10-55H7L13-5Z"/><path fill="#f3684d" d="M-13-37H9L11-23H-14ZM-17-57H13V-51H-17Z"/>
+        <path fill="#205566" d="M-11-57V-72H7V-57ZM-5-5V-15Q-1-20 3-15V-5Z"/><path fill="#ffda79" d="M-7-68H3V-59H-7Z"/>
+        <path d="M-17-71L-2-83L13-71Z" fill="#e65d43"/><path d="M-9-68L-76-81V-54L-9-61Z" fill="#fff4b2" opacity=".76"/>`,0)}
+      ${shore(306,79,'#94cf67',`<use href="#wd-palm" transform="translate(7 -4) rotate(18) scale(.93)"/><use href="#wd-palm" transform="translate(-9 -5) rotate(-21) scale(.7)"/>
+        <path d="M-38-3Q-39-22-23-10Q-9-26-5-7Q13-15 26-4Z" fill="#399161"/>
+        <circle cx="-25" cy="-12" r="3" fill="#ff8254"/><circle cx="11" cy="-7" r="3" fill="#ffd45e"/>`,1)}
+      ${shore(497,114,'#7ab8ae',`<path d="M-37-5L-11-53L0-38L15-64L39-5Z" fill="#6685a4"/>
+        <path d="M-11-53L-23-29L-11-35L-4-28L0-38ZM15-64L2-39L15-45L26-34Z" fill="#fffdf1"/>
+        <path d="M-42-3Q-26-26-8-11Q7-25 24-6Z" fill="#4b9b7f"/><use href="#wd-pine" transform="translate(-28 -5) scale(.7)"/>`,2)}
+      <g transform="translate(420 95)"><path d="M-18 0Q-18-19 3-18Q15-16 21-7Q27-2 34-6Q28-15 34-19L39-12L50-15Q49-5 39-5Q24 12-3 9Q-17 8-18 0" fill="#36769c"/><path d="M-16 3Q1 2 19 5Q-6 15-16 3" fill="#fff9de"/><circle cx="-7" cy="-6" r="2" fill="#173f59"/>
+      <path d="M-1-23Q-4-35-12-32M2-24Q2-37 10-36" stroke="#41aabb" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+      ${shore(689,82,'#76b597',`<path d="M-49-5L-21-61L-7-38L9-75L43-4Z" fill="#6683a0"/>
+        <path d="M9-75L-9-34L4-42L12-33L18-47L27-37ZM-21-61L-36-31L-20-42L-12-32L-7-38Z" fill="#fffdf5"/>
+        <use href="#wd-pine" x="-32" y="-4"/><use href="#wd-pine" transform="translate(25 -5) scale(.77)"/>
+        <path d="M-15-5V-23H9V-5Z" fill="#fff4ca"/><path d="M-20-22L-3-38L15-22Z" fill="#e55b42"/><path d="M-7-5V-18H0V-5Z" fill="#22535a"/>`,3)}
+      <g transform="translate(${bx} ${by})"><ellipse rx="28" ry="5" cy="7" fill="#5bafaf"/><g class="wd-boat">
+        <path d="M0-43V0" stroke-width="3" stroke="#285555"/><path d="M-3-38L-24-5H-3Z" fill="#fffaf0" stroke="#498782" stroke-width="1.4"/>
+        <path d="M3-33Q17-19 21-5H3Z" fill="#ffc451"/><path d="M0-45L16-40L0-35Z" fill="#fa6442"/>
+        <path d="M-28-3H28L17 8H-18Z" fill="#b44735"/><path d="M-28-4H28L24 0H-25Z" fill="#ff7950"/>
+        <path d="M-31 7q6 4 12 0t12 0t12 0t12 0t12 0" stroke="#fff" stroke-width="2.5" fill="none"/></g></g>
+      </svg>`;
+  }
+
   // Repeatable random ordering across devices until the next Beijing midnight.
   function dailyPlan(records,now=today(),student=''){
     const past=records.filter(r=>day(r.completedAt)<now);
@@ -138,7 +223,7 @@ window.Dictation = (() => {
     let state=17;
     for(const c of student+'|'+now)state=(Math.imul(state,31)+c.charCodeAt(0))>>>0;
     const pick=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state};
-    const mixed=dailyPool.map(word=>({word,rank:pick(),tier:difficulty(word),info:byWord.get(word)}))
+    const mixed=dailyPool.map(word=>({word,rank:pick(),tier:tier(word),info:byWord.get(word)}))
       .sort((a,b)=>a.rank-b.rank);
     const due=mixed.filter(x=>x.info?.due!=null&&x.info.due<=now)
       .sort((a,b)=>a.info.due-b.info.due||b.info.missed-a.info.missed);
@@ -307,6 +392,50 @@ window.Dictation = (() => {
     const stageNames={listen:'听写',meaning:'翻译',cloze:'填空'};
     const stageLabel=d=>d.triple?`${Object.keys(stageNames).indexOf(d.stage)+1} / 3 · ${stageNames[d.stage]}`:'听写';
     const credits='<details class="wd-note"><summary>词表来源</summary>CEFR-J 分级供学习参考，不代表 AEAS 官方要求。释义和例句由本站补充。<br>The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. © Tono Laboratory, TUFS. <a href="http://www.cefr-j.org/download.html">原始词表</a> · <a href="https://github.com/openlanguageprofiles/olp-en-cefrj">Open Language Profiles</a></details>';
+    function chartHTML(v,gained){
+      return `<section class="wd-chart" aria-label="单词航海图">
+        <div class="wd-maphead"><div><h2>单词航海图</h2>
+          <span>${gained?'今天新记住 '+gained+' 个词！':'点一座岛，看看你的航海日志。'}</span></div>
+          <div class="wd-distance"><strong>${number(v.total)}</strong> / ${number(goal)} 词<small>已记住 / 远航目标</small></div>
+        </div>
+        <div class="wd-waters">${seaChart(v)}
+          ${v.stages.map((s,i)=>`<button class="wd-land" id="wd-land-${i}" tabindex="-1" aria-label="查看${s.name}的航海日志" style="left:${[16,38,62,86][i]}%"></button>`).join('')}
+        </div>
+        <div class="wd-ports" role="group" aria-label="四段航程">${v.stages.map((s,i)=>`<button id="wd-port-${i}" aria-pressed="${i===v.active}" aria-controls="wd-port-log">
+          <small>第${'一二三四'[i]}站</small><b>${s.name}</b><span>${number(s.count)} / 2,000</span>
+          <i><i style="width:${s.count/stageSize*100}%"></i></i></button>`).join('')}
+        </div>
+        <div id="wd-port-log" aria-live="polite"></div>
+        ${parent?`<p class="wd-capacity">远航目标共 8,000 词。已收录 ${number(orderedWords.length)} 词，其中 ${dailyPool.length} 词有完整三轮练习。第 4 站还需补充 ${number(goal-orderedWords.length)} 词。</p>`:''}
+      </section>`;
+    }
+    function bindChart(v){
+      const show=i=>{
+        const s=v.stages[i];
+        v.stages.forEach((_,j)=>find('#wd-port-'+j)?.setAttribute?.('aria-pressed',String(i===j)));
+        const last=s.next&&s.flags?flags[s.flags-1]:0;
+        const gap=s.next?s.next-last:1;
+        const fill=s.next?(s.count-last)/gap:1;
+        const tag=s.next?(s.flags?'下一面旗':'第一面旗'):'已抵达';
+        const label=s.next?`再记住 ${number(s.next-s.count)} 个词，就能升起${s.flags?'下一':'第一'}面旗！`:'这段航程的旗帜已全部升起！';
+        const known=s.learned.map(x=>`<span>${esc(x.word)}</span>`);
+        const panel=find('#wd-port-log');
+        panel.innerHTML=`<div class="wd-island">
+          <div class="wd-flag"><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M5 24V2" stroke="#315655" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3Q10 0 15 3T23 3L20 9L23 14Q19 17 14 14T6 14Z" fill="#e8623d"/></svg></div>
+          <div class="wd-steps"><b>${s.name} · ${tag}</b><span>${number(s.count)} / ${number(s.next||stageSize)} 词</span>
+          <div class="wd-mile" role="progressbar" aria-label="${tag}进度" aria-valuemin="${last}" aria-valuemax="${s.next||stageSize}" aria-valuenow="${s.count}"><i style="width:${100*fill}%"></i></div>
+          <p>${label}</p></div></div>
+          <details class="wd-port-words"><summary>${s.name}的航海日志 · 已记住 ${s.count} 词 · 巩固中 ${s.learning.length} 词</summary>
+          <p>这一站收录了 ${number(s.size)} 个词，其中 ${s.ready} 个可练三轮。${s.size<stageSize?'其余词还在准备中。':''}</p>
+          <div class="wd-chips">${known.length?known.join(''):'记住的单词会收藏在这里。'}</div></details>`;
+      };
+      v.stages.forEach((_,i)=>{
+        on('#wd-port-'+i,()=>show(i));
+        on('#wd-land-'+i,()=>show(i));
+      });
+      show(v.active);
+    }
+
     function menu(){
       trial=false;session=null;stopVoice();
       window.speechSynthesis?.getVoices();
@@ -327,31 +456,26 @@ window.Dictation = (() => {
       const summary=done?scores(done.practices):activeDraft?stageLabel(draft)+' · 已答 '+count+' / 7 词':'① 听写　② 选中文义　③ 句子填空';
       const {learned,learning,seen}=report;
       const gained=learned.filter(x=>x.masteredOn===now).length;
-      const part=seen.length?100*learned.length/seen.length:0;
+      const map=voyage(report);
       const wordsList=(key,title,items,empty)=>`<details class="wd-log wd-vocab"><summary>${title} · ${items.length} 词</summary>
         <div id="wd-list-${key}">${items.length?'':empty}</div>${items.length>30?`<button class="quiet" id="wd-more-${key}">显示更多</button>`:''}</details>`;
       const older=Object.entries(local.drafts).filter(([k,v])=>v&&k!=='daily');
       const canLoad=levels.every(b=>banks[b])&&window.WordContext;
       const ready=draft?draft.order.every(hasContext):canLoad;
-      const pool=levels.flatMap(b=>banks[b]||[]);
+      const pool=orderedWords;
       const extra=shuffle((pool.length?pool:names).filter(w=>!report.byWord.has(w)&&!daily.includes(w)))
-        .sort((a,b)=>difficulty(a)-difficulty(b)).slice(0,7);
+        .sort((a,b)=>tier(a)-tier(b)).slice(0,7);
       const weak=learning.filter(x=>x.last===null?x.spellingMiss:x.streak===0).slice(0,7).map(x=>x.word);
       const notices=older.map(([k,d],i)=>`<button id="wd-resume-${i}" ${d.order.some(w=>!lookup.has(w)||(d.triple&&!hasContext(w)))?'disabled':''}>继续${stageNames[d.stage||'listen']} · ${d.order.length} 词</button>`).join('');
       paint(`<div class="eyebrow">DAILY WORDS　/　${date(now)}</div>
         <div class="row between"><h1>${parent?'单词训练记录':'单词训练'}</h1><button id="wd-refresh" class="quiet">刷新进度</button></div>
         ${!canLoad?'<p class="muted">部分词库未加载，请联网刷新页面。</p>':''}
         ${parent?`<p class="wd-note">${done?'今日已完成 · '+summary:'今天还没有收到每日 7 词的练习记录。'}</p>`:
-        `<div class="wd-hero"><div><h2>${title}</h2><p>${summary}</p>
+        `<div class="wd-hero wd-today"><div><h2>${title}</h2><p>${summary}</p>
         ${done?'<button id="wd-recap">回顾今天的单词 →</button>':`<button id="wd-daily" ${!ready?'disabled':''}>${speaker} ${action} →</button>`}</div>${wave}</div>`}
+        ${canLoad?chartHTML(map,gained):'<p>已记住 '+learned.length+' / 8,000 词</p>'}
         <section class="wd-box wd-memory" aria-label="掌握记录">
-          <div class="row between"><h3>${parent?'单词掌握情况':'我记住的单词'}</h3><span class="wd-gain">${gained?'今天新记住 '+gained+' 个':'累计记录'}</span></div>
-          <div class="wd-totals">
-            <div><b>${learned.length}</b><span>已记住</span></div>
-            <div><b>${learning.length}</b><span>巩固中</span></div>
-            <div><b>${seen.length}</b><span>练过的词</span></div>
-          </div>
-          <div class="wd-bar"><i style="width:${part}%"></i></div>
+          <div class="row between"><h3>单词本</h3><span class="wd-gain">练过 ${number(seen.length)} 个词</span></div>
           <p class="wd-note">一个词连续 3 个练习日，听写、翻译和填空都一次答对，就算记住了。每天只算第一次三轮练习，复习答错会回到「巩固中」。</p>
           ${wordsList('known','已记住',learned,'坚持复习，记住的单词会出现在这里。')}
           ${wordsList('learning','巩固中',learning,'练完今天的单词，这里就会显示进度。')}
@@ -376,6 +500,7 @@ window.Dictation = (() => {
         }
         more();on('#wd-more-'+key,more);
       }
+      if(canLoad)bindChart(map);
       addList('known',learned);addList('learning',learning);
       on('#wd-refresh',reload);
       if(parent)return;
@@ -565,5 +690,5 @@ window.Dictation = (() => {
       window.removeEventListener('online',retry);stopVoice();
     };
   }
-  return {mount,isWord,progress,plan,names,diff,norm,day,firstScore,banks,contexts,meta,accepted,prompt,keyboard,answerInfo,classroomBlanks,memory,dailyPlan,difficulty,isDaily};
+  return {mount,isWord,progress,plan,names,diff,norm,day,firstScore,banks,contexts,meta,accepted,prompt,keyboard,answerInfo,classroomBlanks,memory,dailyPlan,difficulty,isDaily,stageOf,voyage,seaChart};
 })();
