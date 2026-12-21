@@ -118,7 +118,7 @@ function listen(n,b){
     hit('start');hit('pause');
   }
   assert.equal(calls.length,5);
-  hit('daily');
+  close();close=mount({root,member:student,cloud,send:async r=>calls.push(r),task:true});
   const todayDraft=()=>JSON.parse(saved.get(key)).drafts.daily;
   const order=todayDraft().order;
   assert.equal(order.length,7);
@@ -138,6 +138,9 @@ function listen(n,b){
   assert.ok(root.html.includes('今天的 7 个词练完了'));
   assert.ok(!root.html.includes('id="wd-daily"'));
   hit('recap');hit('done');
+  close();let returned=false;
+  close=mount({root,member:student,cloud,task:true,goHome:()=>{returned=true}});
+  hit('home');assert.ok(returned);
   assert.equal(calls.length,6);
   close();mount({root,cloud,member:{...student,role:'parent'}});
   assert.ok(!root.html.includes('id="wd-daily"'));

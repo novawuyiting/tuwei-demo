@@ -9,9 +9,9 @@ for(const f of ['parent.html','student.html','family-test.html','home-demo.html'
 }
 const ctx=vm.createContext({window:{AEAS_LESSONS:lessons},document:{getElementById:()=>({})},indexedDB:{open:()=>({})}});
 const run=s=>vm.runInContext(s,ctx);
-run(read('reading-streak.js'));
+run(read('reading-streak.js'));run(read('dictation.js'));
 run(src.slice(0,src.lastIndexOf('(async()=>')));
-const ids=()=>Array.from(run('home()').matchAll(/data-article="(\d+)"/g),m=>+m[1]);
+const ids=()=>Array.from(run('library()').matchAll(/data-article="(\d+)"/g),m=>+m[1]);
 const row=(i,status='finished',month=1,extra={})=>({article:lessons[i].id,status,created:'2026-'+String(month).padStart(2,'0')+'-01T00:00:00Z',...extra});
 const rows=[...Array.from({length:19},()=>row(0)),row(1,'finished',3),row(2),row(3,'draft',4,{activeSeconds:30}),row(4,'draft',6,{answers:[0]}),row(5,'draft'),row(6,'finished',7,{sample:true}),row(0,'draft',9,{marks:{a:{}}})];
 ctx.rows=rows;ctx.location={};
@@ -19,7 +19,7 @@ for(const role of ['student','parent']){
  run('identity={member:{role:"'+role+'"}};records=[];filter="all"');
  assert.deepEqual(ids().slice(0,3),[13,14,15]);
  assert.match(run('home()'),/阅读打卡日历/);
- assert.equal(run('home()').includes('data-daily-index="13"'),role==='student');
+ assert.ok(run('home()').includes('data-daily-index="13"'));
  run('records=rows');
  assert.equal(ids().length,16);
  if(role==='student'){
@@ -32,14 +32,14 @@ for(const role of ['student','parent']){
   }
  }
  assert.deepEqual(ids().slice(-5),[4,3,2,1,0]);
- assert.match(run('home()'),/已完成 19 次/);
+ assert.match(run('library()'),/已完成 19 次/);
  assert.match(run('stats()'),/3<small[^>]*> \/ 16/);
  run("filter='draft'");assert.deepEqual(ids(),[4,3]);
  run("filter='new'");assert.ok(ids().includes(5)&&ids().includes(6));
  run("filter='done'");assert.deepEqual(ids(),[2,1,0]);
  run("filter='all';records=[...rows.slice(0,1),...rows.slice(-1)]");
- assert.match(run('home()'),/已完成 1 次/);
- assert.doesNotMatch(run('home()'),/已完成 2 次/);
+ assert.match(run('library()'),/已完成 1 次/);
+ assert.doesNotMatch(run('library()'),/已完成 2 次/);
  run('selected=0;attempt=0;tab="overview"');assert.match(run('detail()'),/A Different Kind of School Club/);
 }
 ctx.all=lessons.map((_,i)=>row(i,'finished',i===5?1:2));

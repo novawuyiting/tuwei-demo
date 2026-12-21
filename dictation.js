@@ -329,15 +329,31 @@ window.Dictation = (() => {
     fallbackTimer=window.setTimeout?.(()=>note('如未听到声音，请点「换语音」重试。'),4200);
     try{if(engine.paused)engine.resume();engine.speak(u)}catch{u.onerror()}
   }
-  function mount({root,member,cloud,send,reload}){
+  const storageKey=member=>'aeas-words-v1:'+JSON.stringify([member.familyId,member.studentId,member.uid]);
+  function dailyStatus(member,cloud,now=today()){
+    let local;
+    if(member.role==='student'){
+      try{local=JSON.parse(localStorage.getItem(storageKey(member)))}catch{}
+    }
+    const finished=r=>!r.sample&&isWord(r)&&isDaily(r)&&day(r.completedAt)===now;
+    const synced=cloud.find(finished);
+    const pending=!synced&&local?.pending?.some(finished);
+    const done=!!(synced||pending);
+    const d=local?.drafts?.daily;
+    const draft=!!(!done&&d&&(day(d.created)===now||d.answers.length||d.miss)&&
+      !cloud.some(r=>!r.sample&&isWord(r)&&isDaily(r)&&Date.parse(r.completedAt)>=Date.parse(d.created)));
+    const steps=done?3:draft?['listen','meaning','cloze'].indexOf(d.stage):0;
+    return {done,steps,draft,pending:!!pending,cursor:draft?(steps===0?d.answers.length:d.cursor):0};
+  }
+  function mount({root,member,cloud,send,reload,task=false,goHome}){
     const parent=member.role==='parent';
-    const key='aeas-words-v1:'+JSON.stringify([member.familyId,member.studentId,member.uid]);
+    const key=storageKey(member);
     let local={pending:[],draft:null}, storage=true, active=true, syncing=false, failed=false, justSynced=false;
     try{if(!parent)local=JSON.parse(localStorage.getItem(key))||local}catch{storage=false}
     const save=()=>{try{localStorage.setItem(key,JSON.stringify(local));storage=true}catch{storage=false}};
     const find=sel=>root.querySelector(sel);
     const on=(sel,fn)=>{const el=find(sel);if(el)el.onclick=fn};
-    const rounds=()=>[...new Map([...local.pending,...cloud].filter(isWord).map(r=>[r.id,r])).values()].sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt));
+    const rounds=()=>[...new Map([...local.pending,...cloud].filter(r=>isWord(r)&&!r.sample).map(r=>[r.id,r])).values()].sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt));
     local.drafts??={};
     if(local.draft){local.drafts.class=local.draft;delete local.draft}
     let bank='daily';
@@ -666,11 +682,11 @@ window.Dictation = (() => {
       paint(`<div class="eyebrow">ROUND COMPLETE</div><h1>${triple?'三轮完成了！':'这一轮完成了！'}</h1>
         <div class="wd-hero"><div><h2>${scores(answers)}</h2>
         <p>${trial?'试练结束，成绩不会保存。':misses.length?'已订正 '+misses.length+' 个词，明天再来试一试。':'全部一次答对，明天再来复习。'}</p>
-        <button id="wd-done">回到单词训练</button></div>${wave}</div>
+        ${goHome&&!trial&&isDaily(round)?'<button id="wd-home">回到首页 · 查看集章 →</button> ':''}<button id="wd-done">回到单词训练</button></div>${wave}</div>
         ${trial?'':`<p class="wd-total-note">目前已记住 <b>${remembered}</b> 个单词</p>`}
         <div class="wd-box"><h3>本轮回顾</h3>${review(answers)}</div>
         ${misses.length?'<button id="wd-redo" class="primary">再练本轮错词 · 不计成绩</button>':''}`);
-      on('#wd-done',menu);on('#wd-redo',()=>start(misses.map(a=>a.word),triple,true));
+      on('#wd-home',goHome);on('#wd-done',menu);on('#wd-redo',()=>start(misses.map(a=>a.word),triple,true));
     }
 
     let lastDay=today();
@@ -684,11 +700,15 @@ window.Dictation = (() => {
     const retry=()=>void flush();
     window.addEventListener('online',retry);
     menu();retry();
+    if(task&&!parent){
+      const button=find('#wd-recap')||find('#wd-daily');
+      if(button&&!button.disabled)button.onclick();
+    }
     return ()=>{
       active=false;window.clearInterval?.(timer);
       document.removeEventListener?.('visibilitychange',checkDay);
       window.removeEventListener('online',retry);stopVoice();
     };
   }
-  return {mount,isWord,progress,plan,names,diff,norm,day,firstScore,banks,contexts,meta,accepted,prompt,keyboard,answerInfo,classroomBlanks,memory,dailyPlan,difficulty,isDaily,stageOf,voyage,seaChart};
+  return {mount,dailyStatus,isWord,progress,plan,names,diff,norm,day,firstScore,banks,contexts,meta,accepted,prompt,keyboard,answerInfo,classroomBlanks,memory,dailyPlan,difficulty,isDaily,stageOf,voyage,seaChart};
 })();
