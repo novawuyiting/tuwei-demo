@@ -43,13 +43,13 @@ const type=value=>{root.querySelector('#wd-answer').value=value;root.querySelect
  hit('slow');assert.ok(spoken.at(-1).rate<0.9);hit('sentence');assert.match(spoken.at(-1).text,new RegExp(first,'i'));
  type('测试');assert.equal(calls.length,0);type('xx');assert.match(root.html,/<mark>/);
  hit('next');assert.ok(!root.html.includes('>'+first+'<'));type(first);assert.match(root.html,/订正成功/);hit('next');
- unmount();unmount=mountStudent();assert.match(root.html,/继续听写/);hit('start');
+ unmount();unmount=mountStudent();assert.match(root.html,/继续听写/);hit('resume-0');
  for(let i=1;i<7;i++){const w=spoken.at(-1).text;type(w.toUpperCase());hit('next')}
  assert.match(root.html,/首答正确 6 \/ 7/);await new Promise(resolve=>setImmediate(resolve));
  assert.equal(calls.length,1);assert.ok(isWord(calls[0]));assert.equal(calls[0].practices[0].first,'xx');
  assert.equal(calls[0].status,'dictation');assert.ok(!calls[0].recordings.length);
  unmount();unmount=mountStudent();await new Promise(resolve=>setImmediate(resolve));
- assert.equal(calls[0].id,calls[1].id);assert.match(root.html,/只练错词 · 1 词/);assert.match(root.html,/本轮 8 词/);
+ assert.equal(calls[0].id,calls[1].id);assert.match(root.html,/只练错词 · 1 词/);assert.match(root.html,/今天的 7 个词/);
  hit('weak');assert.equal(spoken.at(-1).text,first);hit('show');hit('next');type(first);hit('next');
  assert.match(root.html,/首答正确 0 \/ 1/);unmount();
  const parent={...student,role:'parent',uid:'parent'};

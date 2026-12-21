@@ -65,14 +65,19 @@ function listen(n,b){
   const batch=[];
   for(let i=0;i<n;i++){
     const w=spoken.at(-1).text;
-    assert.ok(contexts[b].includes(w),w);
+    assert.ok(contexts[b||meta.get(w).level].includes(w),w);
     batch.push(w);type(w);hit('next');
   }
   return batch;
 }
 (async()=>{
+  // An interrupted classroom set from v22 must still be resumable.
+  const key='aeas-words-v1:'+JSON.stringify(['f','s','u']);
+  const draft=order=>({order,answers:[],created:new Date().toISOString(),stage:'listen',triple:true});
+  saved.set(key,JSON.stringify({pending:[],drafts:{class:draft(names.slice(7))}}));
   let close=start();
-  hit('two');
+  assert.doesNotMatch(root.html,/wd-bank-|wd-banks|选择词库|第一组|第二组|\b[AB][12]\b/);
+  hit('resume-0');
   const batch=listen(8,'class');
   assert.deepEqual(batch.slice().sort(),[...names.slice(7)].sort());
   assert.equal(calls.length,0);
@@ -81,35 +86,58 @@ function listen(n,b){
   assert.ok(root.html.includes('继续翻译'));
   const before=JSON.stringify([...saved]);
   hit('preview');
-  const preview=listen(3,'class');
+  const preview=listen(3);
   for(let i=0;i<3;i++)meaning(false);
   for(let i=0;i<3;i++)fill(preview,'class',false);
   assert.equal(JSON.stringify([...saved]),before);assert.equal(calls.length,0);
-  hit('done');hit('daily');
+  hit('done');hit('resume-0');
   for(let i=1;i<8;i++)translated.push(meaning(false));
   assert.deepEqual(translated.sort(),batch.slice().sort());
   const filled=[fill(batch,'class',true)];
-  hit('pause');hit('bank-A2');hit('bank-class');hit('daily');
+  hit('pause');hit('resume-0');
   for(let i=1;i<8;i++)filled.push(fill(batch,'class',false));
   assert.deepEqual(filled.sort(),batch.slice().sort());
   await tick();assert.equal(calls.length,1);
   assert.ok(root.html.includes('听写 首答正确 8 / 8　翻译 7 / 8　填空 7 / 8'));
   hit('done');
   for(const b of Object.keys(counts)){
-    hit('bank-'+b);hit('daily');
+    close();
+    saved.set(key,JSON.stringify({pending:[],drafts:{[b]:draft(contexts[b].slice(0,7))}}));
+    close=start();hit('resume-0');
     const words=listen(7,b);
     for(let i=0;i<7;i++)meaning(false);
     for(let i=0;i<7;i++)fill(words,b,false);
     await tick();assert.ok(calls.at(-1).practices.every(a=>a.bank===b&&a.cloze.ok&&a.meaning.ok));
     hit('done');
-    assert.ok(root.html.includes('已练 7 / '+counts[b]));
+    assert.ok(root.html.includes('巩固中'));
     hit('start');hit('pause');
   }
   assert.equal(calls.length,5);
+  hit('daily');
+  const todayDraft=()=>JSON.parse(saved.get(key)).drafts.daily;
+  const order=todayDraft().order;
+  assert.equal(order.length,7);
+  assert.equal(new Set(order).size,7);
+  const first=spoken.at(-1).text;
+  hit('pause');close();close=start();hit('daily');
+  assert.deepEqual(todayDraft().order,order);
+  assert.equal(first,spoken.at(-1).text);
+  type(first);hit('next');hit('pause');close();close=start();hit('daily');
+  const todayList=[first,...listen(6)];
+  assert.deepEqual(todayList,order);
+  for(let i=0;i<7;i++)meaning(false);
+  for(let i=0;i<7;i++)fill(todayList,undefined,false);
+  await tick();assert.equal(calls.length,6);
+  assert.ok(ctx.Dictation.isDaily(calls[5]));
+  hit('done');
+  assert.ok(root.html.includes('今天的 7 个词练完了'));
+  assert.ok(!root.html.includes('id="wd-daily"'));
+  hit('recap');hit('done');
+  assert.equal(calls.length,6);
   close();mount({root,cloud,member:{...student,role:'parent'}});
   assert.ok(!root.html.includes('id="wd-daily"'));
   assert.ok(root.html.includes('翻译 7 / 8'));
-  hit('bank-B2');assert.ok(root.html.includes('填空 7 / 7'));
+  assert.ok(root.html.includes('填空 7 / 7'));
   if(process.env.AEAS_TEST_CONTRACT){
     const {LearningService,MemoryStore}=await import(process.env.AEAS_TEST_CONTRACT);
     const service=new LearningService({store:new MemoryStore(),audio:{},now:Date.now,bootstrapEmails:['parent@example.com'],verifyGoogle:async()=>({sub:'demo',email:'parent@example.com',name:'parent',email_verified:true})});
@@ -119,7 +147,7 @@ function listen(n,b){
       await service.save(child.member,data.id,{data,baseRevision:0,mutationId:data.id});
     }
     const list=await service.list(mom.member);
-    assert.equal(list.records.length,5);assert.equal(list.statistics.checkinDays,0);
+    assert.equal(list.records.length,6);assert.ok(list.records.some(ctx.Dictation.isDaily));assert.equal(list.statistics.checkinDays,0);
     assert.ok(list.records.find(r=>r.practices[0].bank==='class').practices.some(a=>a.cloze.first==='xxxx'&&!a.cloze.ok));
   }
   console.log('Passed all CEFR-J entries, variants, 3-stage classroom and four levels, paused sessions, preview isolation, family history.');

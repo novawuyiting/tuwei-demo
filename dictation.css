@@ -56,17 +56,7 @@
  .wd-quiz .wd-listen{gap:12px}#wd-play{width:60px;height:60px}
  #wd-form .primary{min-width:120px}.wd-letters{font-size:20px}
 }
-.wd-banks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 18px}
-.wd-banks button{position:relative;padding:11px 4px;color:#526961;border-radius:14px}
-.wd-banks b,.wd-banks small{display:block}
-.wd-banks b{font-size:17px}
-.wd-banks small{margin-top:4px;font-size:12px;font-variant-numeric:tabular-nums}
-.wd-banks i{font-size:11px;font-style:normal}
-.wd-banks button[aria-pressed=true]{color:#185747;border:1px solid #448273;background:#dfefe7;box-shadow:inset 0 0 0 1px #448273}
 .wd-preview{color:#674718;background:#fff1d4;text-align:center;font-size:14px;padding:9px;margin:0 0 15px;border-radius:10px}
-.wd-section{margin-top:28px}
-#word-trainer .wd-section h2{font-size:19px;margin:0}
-.wd-section+.wd-bar{margin:10px 0 16px}
 .wd-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px auto 0;max-width:480px}
 .wd-choices button{min-height:62px;font-size:16px}
 .wd-solution{overflow-wrap:anywhere}
@@ -76,9 +66,26 @@
 details.wd-note summary{cursor:pointer}
 details.wd-note a{color:#276b61}
 @media(max-width:600px){
- .wd-banks{gap:5px}.wd-banks small{font-size:11px}.wd-banks b{font-size:15px}
  .wd-choices button{font-size:15px;padding:9px}
- .wd-section{margin-top:22px}
- #word-trainer .wd-section h2{font-size:16px}
  .wd-solution{font-size:29px}
+}
+.wd-memory h3{margin:0}
+.wd-gain{font-size:13px;color:#377565}
+.wd-totals{display:grid;grid-template-columns:repeat(3,1fr);margin-top:24px}
+.wd-totals div+div{border-left:1px solid #e5ece5;padding-left:clamp(12px,4vw,52px)}
+.wd-totals b{display:block;font-size:32px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+.wd-totals div:first-child b,.wd-total-note b{color:#217863}
+.wd-totals span{font-size:14px;color:#5c736c}
+.wd-memory .wd-bar{margin:16px 0;height:8px}
+.wd-memory .wd-note{margin:0 0 16px}
+.wd-memory .wd-vocab{border-top:1px solid #e5ece5}
+.wd-memory .wd-vocab:last-child{margin-bottom:-8px}
+.wd-vocab>div{font-size:14px;color:#5c736c;line-height:1.6}
+.wd-extras{padding-top:18px;padding-bottom:18px}
+.wd-total-note{font-size:17px;text-align:center}
+.wd-total-note b{font-size:24px}
+@media(max-width:600px){
+  .wd-totals b{font-size:26px}
+  .wd-totals span{font-size:13px}
+  .wd-memory .wd-gain{font-size:12px}
 }

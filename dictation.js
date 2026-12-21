@@ -89,14 +89,70 @@ window.Dictation = (() => {
     if(bank==='class')return lookup.get(w);
     const {label,forms}=meta.get(w);
     const other=forms.filter(f=>norm(f)!==norm(w));
-    return [word,[meaning,label].filter(Boolean).join(' · '),example,[hint,other.length?'也接受 '+other.join(' / '):''].filter(Boolean).join(' ')];
+    return [word,[meaning,[...new Set(label.split(' · ').map(item=>item.slice(3)))].join(' / ')].filter(Boolean).join(' · '),example,[hint,other.length?'也接受 '+other.join(' / '):''].filter(Boolean).join(' ')];
   };
   const hasContext=w=>!!lookup.get(w)?.[2];
   const contexts=Object.keys(banks).reduce((out,b)=>{out[b]=banks[b].filter(hasContext);return out},{});
-  const bankOf=r=>r.practices?.[0]?.bank||'class';
   const valid=a=>a && typeof a.first==='string' && (!a.first||keyboard.test(norm(a.first))) && Number.isFinite(day(a.at)) &&
     ((a.bank||'class')==='class'?names.includes(a.word):meta.has(a.word)&&meta.get(a.word).level===a.bank);
   const firstScore = rows=>rows.filter(correct).length;
+  // One timeline per word across classroom, individual levels and the daily queue.
+  // A completed three-stage exercise supplies one independent observation per Beijing day.
+  function memory(records,now=today()){
+    const byWord=new Map();
+    const ordered=records.filter(r=>isWord(r)&&!r.sample&&r.completedAt&&day(r.completedAt)<=now)
+      .sort((a,b)=>Date.parse(a.completedAt)-Date.parse(b.completedAt)||String(a.id).localeCompare(String(b.id)));
+    for(const round of ordered){
+      const dateKey=day(round.completedAt);
+      for(const a of round.practices||[]){
+        if(!valid(a))continue;
+        if(!byWord.has(a.word))byWord.set(a.word,{word:a.word,streak:0,missed:0,last:null,due:null,masteredOn:null});
+        const state=byWord.get(a.word);
+        state.seen=dateKey;state.spellingMiss=!correct(a);
+        if(!a.meaning||!a.cloze||state.last===dateKey)continue;
+        state.last=dateKey;
+        if(correct(a)&&a.meaning.ok===true&&a.cloze.ok===true){
+          state.streak++;
+          if(state.streak===3)state.masteredOn=dateKey;
+        }else{
+          state.streak=0;state.missed++;state.masteredOn=null;
+        }
+        // Prioritise early recall, then space out maintenance to leave room for new words.
+        state.due=dateKey+[1,1,2,10,30,90][Math.min(state.streak,5)];
+      }
+    }
+    const seen=[...byWord.values()].sort((a,b)=>b.seen-a.seen||a.word.localeCompare(b.word));
+    const learned=seen.filter(x=>x.streak>=3).sort((a,b)=>b.masteredOn-a.masteredOn);
+    const learning=seen.filter(x=>x.streak<3);
+    return {byWord,seen,learned,learning};
+  }
+  const dailyPool=[...new Set([...levels.flatMap(b=>contexts[b]||[]),...names])];
+  function difficulty(word){
+    const band=Math.max(0,levels.indexOf(meta.get(word)?.level));
+    return band*3+(word.length<=5?0:word.length<=7?1:2);
+  }
+  // Repeatable random ordering across devices until the next Beijing midnight.
+  function dailyPlan(records,now=today(),student=''){
+    const past=records.filter(r=>day(r.completedAt)<now);
+    const {byWord}=memory(past,now);
+    let state=17;
+    for(const c of student+'|'+now)state=(Math.imul(state,31)+c.charCodeAt(0))>>>0;
+    const pick=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state};
+    const mixed=dailyPool.map(word=>({word,rank:pick(),tier:difficulty(word),info:byWord.get(word)}))
+      .sort((a,b)=>a.rank-b.rank);
+    const due=mixed.filter(x=>x.info?.due!=null&&x.info.due<=now)
+      .sort((a,b)=>a.info.due-b.info.due||b.info.missed-a.info.missed);
+    const fresh=mixed.filter(x=>x.info?.last==null).sort((a,b)=>a.tier-b.tier);
+    const reserve=mixed.filter(x=>x.info?.due>now).sort((a,b)=>a.info.due-b.info.due);
+    const quota=due.length>8?6:due.length>5?5:4;
+    const chosen=[...due.slice(0,quota),...fresh,...due.slice(quota),...reserve].slice(0,7);
+    return chosen.sort((a,b)=>a.tier-b.tier||a.rank-b.rank).map(x=>x.word);
+  }
+  function isDaily(r){
+    return r.practices?.length===7&&r.practices.every(a=>valid(a)&&a.daily===true&&a.meaning&&a.cloze);
+  }
+  const wordBank=w=>names.includes(w)?'class':meta.get(w).level;
+
   function shuffle(list){
     const out=list.slice();
     for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
@@ -199,10 +255,10 @@ window.Dictation = (() => {
     const rounds=()=>[...new Map([...local.pending,...cloud].filter(isWord).map(r=>[r.id,r])).values()].sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt));
     local.drafts??={};
     if(local.draft){local.drafts.class=local.draft;delete local.draft}
-    let bank=Object.hasOwn(banks,local.selected)?local.selected:'class';
+    let bank='daily';
     let trial=false, session=null;
-    const storeDraft=()=>{if(!trial){local.drafts[bank]=session;local.selected=bank;save()}};
-    const stats=()=>progress(rounds(),today(),bank);
+    const storeDraft=()=>{if(!trial){local.drafts[bank]=session;save()}};
+    const sessionBank=w=>bank==='daily'||bank==='extra'?wordBank(w):bank;
     function syncInfo(){
       if(!active||parent)return;
       const el=find('[data-sync]');
@@ -245,79 +301,101 @@ window.Dictation = (() => {
     function historyRows(rows){
       return rows.map(r=>{
         const answers=(r.practices||[]).filter(valid);
-        return `<details class="wd-log"><summary>${esc(new Date(r.completedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}　${scores(answers)}</summary>${review(answers)}</details>`;
+        return `<details class="wd-log"><summary>${isDaily(r)?'每日 7 词 · ':''}${esc(new Date(r.completedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}　${scores(answers)}</summary>${review(answers)}</details>`;
       }).join('');
     }
     const stageNames={listen:'听写',meaning:'翻译',cloze:'填空'};
-    const bankName=()=>bank==='class'?'课堂':'CEFR-J '+bank;
     const stageLabel=d=>d.triple?`${Object.keys(stageNames).indexOf(d.stage)+1} / 3 · ${stageNames[d.stage]}`:'听写';
+    const credits='<details class="wd-note"><summary>词表来源</summary>CEFR-J 分级供学习参考，不代表 AEAS 官方要求。释义和例句由本站补充。<br>The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. © Tono Laboratory, TUFS. <a href="http://www.cefr-j.org/download.html">原始词表</a> · <a href="https://github.com/openlanguageprofiles/olp-en-cefrj">Open Language Profiles</a></details>';
     function menu(){
       trial=false;session=null;stopVoice();
       window.speechSynthesis?.getVoices();
-      const classroom=bank==='class', pool=banks[bank], all=rounds().filter(r=>bankOf(r)===bank);
-      const s=stats(), due=s.filter(x=>x.ready), weak=s.filter(x=>x.weak), mastered=s.filter(x=>x.streak>=3);
-      const next=plan(s),draft=local.drafts[bank], practiced=s.filter(x=>x.last!==null);
-      const suggested=next.length?next:shuffle(pool).slice(0,7);
-      const tripleRows=all.filter(r=>r.practices?.[0]?.cloze);
-      const done=tripleRows.find(r=>day(r.completedAt)===today());
-      const available=contexts[bank];
-      const dailyStats=progress(tripleRows,today(),bank,true).filter(x=>hasContext(x.word));
-      const scheduled=plan(dailyStats);
-      const daily=scheduled.length?scheduled:shuffle(available).slice(0,7);
-      const count=draft?draft.order.length:daily.length;
-      const title=draft?'接着上次练习':!daily.length?'请刷新以加载例句':done?'今天的三轮已完成':'同一组词，练三遍';
-      const action=draft?(draft.triple?'继续'+stageNames[draft.stage]:'继续听写'):done?'再练一组':'开始三轮练习';
-      const list=(parent?practiced:weak).sort((a,b)=>Number(b.ready)-Number(a.ready)||b.missed-a.missed);
-      const blocked=draft?'disabled':'';
-      const steps='① 听写　② 选中文义　③ 句子填空';
-      paint(`<div class="eyebrow">LISTEN & SPELL　/　${classroom?'CLASS':bank}</div>
-        <div class="row between"><h1>${parent?'单词训练记录':'单词训练'}</h1><button id="wd-refresh" class="quiet">刷新进度</button></div>
-        <div class="wd-banks" role="group" aria-label="选择词库">${['class',...levels].filter(b=>banks[b]).map(b=>`<button id="wd-bank-${b}" aria-pressed="${bank===b}"><b>${b==='class'?'课堂':b}</b><small>${banks[b].length} 词</small>${local.drafts[b]?'<i>待续</i>':''}</button>`).join('')}</div>
-        ${levels.every(b=>banks[b])?'':'<p class="muted">分级词库未加载，请联网刷新页面。</p>'}
-        ${parent?'':`<div class="wd-hero"><div><h2>${title}</h2>
-        <p>${draft?stageLabel(draft)+' · 已答 '+(draft.stage&&draft.stage!=='listen'?draft.cursor:draft.answers.length)+' / '+count+' 词':done?scores(done.practices):'本轮 '+count+' 词 · '+steps}</p>
-        <button id="wd-daily" ${!daily.length&&!draft?'disabled':''}>${speaker} ${action} →</button></div>${wave}</div>
-        <div class="wd-options">
-        ${classroom?`<button id="wd-one" ${blocked}>第一组 · 7 词</button><button id="wd-two" ${blocked}>第二组 · 8 词</button>`:''}
-        <button id="wd-preview" class="quiet" ${!daily.length?'disabled':''}>试练三轮 · 不计成绩</button>
-        ${draft?'<button id="wd-drop" class="quiet">放弃未完成的一轮</button>':''}</div>`}
-        <p class="wd-note">${classroom?'课堂两组均可练三轮。':`CEFR-J ${bank} 共 ${pool.length} 词，全部可听写。${available.length} 词配有释义和例句，可练三轮。`}${parent?'':'完成所选练习后同步成绩，暂停可在本机继续。'}</p>
-        <div class="wd-section row between"><h2>${bankName()} · 听写</h2><span class="wd-note">已练 ${practiced.length} / ${pool.length} 词</span></div>
-        <div class="wd-bar"><i style="width:${100*practiced.length/pool.length}%"></i></div>
-        ${parent?'':`<div class="wd-options"><button id="wd-start" ${blocked}>只听写 · 本轮 ${suggested.length} 词</button>${classroom?`<button id="wd-all" ${blocked}>整组听写 · 15 词</button>`:''}<button id="wd-weak" ${draft||!weak.length?'disabled':''}>只练错词 · ${Math.min(weak.length,8)} 词</button></div>`}
-        <div class="stats">${[[due.length,'到期复习'],[weak.length,'听写错词'],[mastered.length,'听写已掌握']].map(([n,t])=>`<div class="stat"><b>${n}</b><span>${t}</span></div>`).join('')}</div>
-        <p class="muted">听写先复习到期词，再加入新词。每天只计第一次独立拼写，连续 3 个练习日答对算掌握。首次练习或答错后，第 1、3、7、14 天安排复习。听写与阅读打卡分开统计。</p>
-        <details class="wd-box" ${parent?'open':''}><summary>${parent?'已练单词':'我的听写错词本'} · ${list.length} 词</summary>
-          <div id="wd-list"></div>${list.length>40?'<button id="wd-more" class="quiet">显示更多</button>':''}
-        </details>
-        <div class="wd-box"><h3>最近练习 · ${bankName()}</h3>${historyRows(all.slice(0,12))||'<p class="muted">完成练习后，在这里查看首答和订正结果。</p>'}</div>
-        <details class="wd-note"><summary>关于 CEFR-J 分级词库</summary>按词头首次出现的级别分组，保留原表词性和拼写变体。CEFR-J 分级供学习参考，不代表 AEAS 官方要求。释义和例句由本站补充。<br>The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. © Tono Laboratory, TUFS. <a href="http://www.cefr-j.org/download.html">原始词表</a> · <a href="https://github.com/openlanguageprofiles/olp-en-cefrj">Open Language Profiles</a></details>`);
-      let limit=0;
-      function more(){
-        limit+=40;
-        find('#wd-list').innerHTML=list.slice(0,limit).map(x=>`<div class="wd-item"><div><b>${esc(x.word)}</b> <small>${esc(answerInfo(x.word,bank)[1])}</small></div><span>${(x.missed?'错 '+x.missed+' 天　':'')+(x.streak>=3?'已掌握':x.streak+' / 3 天')+(x.ready?' · 待复习':x.due?' · '+date(x.due)+' 复习':'')}</span></div>`).join('')||'<p class="muted">这里还没有记录。</p>';
-        if(limit>=list.length&&find('#wd-more'))find('#wd-more').hidden=true;
+      const now=today(), all=rounds(), report=memory(all,now);
+      const done=all.find(r=>isDaily(r)&&day(r.completedAt)===now);
+      const prior=local.drafts.daily;
+      if(!parent&&prior){
+        const synced=all.some(r=>isDaily(r)&&Date.parse(r.completedAt)>=Date.parse(prior.created));
+        const unopened=day(prior.created)<now&&!prior.answers.length&&!prior.miss;
+        if(synced||unopened){delete local.drafts.daily;save()}
       }
-      more();on('#wd-more',more);
+      const draft=local.drafts.daily;
+      const daily=done?done.practices.map(a=>a.word):draft?.order||dailyPlan(all,now,member.studentId||member.familyId);
+      const activeDraft=draft&&!done;
+      const count=activeDraft?(draft.stage==='listen'?draft.answers.length:draft.cursor):0;
+      const title=done?'今天的 7 个词练完了！':activeDraft?'继续今天的 7 个词':'今天的 7 个词';
+      const action=activeDraft?'继续'+stageNames[draft.stage]:'开始三轮练习';
+      const summary=done?scores(done.practices):activeDraft?stageLabel(draft)+' · 已答 '+count+' / 7 词':'① 听写　② 选中文义　③ 句子填空';
+      const {learned,learning,seen}=report;
+      const gained=learned.filter(x=>x.masteredOn===now).length;
+      const part=seen.length?100*learned.length/seen.length:0;
+      const wordsList=(key,title,items,empty)=>`<details class="wd-log wd-vocab"><summary>${title} · ${items.length} 词</summary>
+        <div id="wd-list-${key}">${items.length?'':empty}</div>${items.length>30?`<button class="quiet" id="wd-more-${key}">显示更多</button>`:''}</details>`;
+      const older=Object.entries(local.drafts).filter(([k,v])=>v&&k!=='daily');
+      const canLoad=levels.every(b=>banks[b])&&window.WordContext;
+      const ready=draft?draft.order.every(hasContext):canLoad;
+      const pool=levels.flatMap(b=>banks[b]||[]);
+      const extra=shuffle((pool.length?pool:names).filter(w=>!report.byWord.has(w)&&!daily.includes(w)))
+        .sort((a,b)=>difficulty(a)-difficulty(b)).slice(0,7);
+      const weak=learning.filter(x=>x.last===null?x.spellingMiss:x.streak===0).slice(0,7).map(x=>x.word);
+      const notices=older.map(([k,d],i)=>`<button id="wd-resume-${i}" ${d.order.some(w=>!lookup.has(w)||(d.triple&&!hasContext(w)))?'disabled':''}>继续${stageNames[d.stage||'listen']} · ${d.order.length} 词</button>`).join('');
+      paint(`<div class="eyebrow">DAILY WORDS　/　${date(now)}</div>
+        <div class="row between"><h1>${parent?'单词训练记录':'单词训练'}</h1><button id="wd-refresh" class="quiet">刷新进度</button></div>
+        ${!canLoad?'<p class="muted">部分词库未加载，请联网刷新页面。</p>':''}
+        ${parent?`<p class="wd-note">${done?'今日已完成 · '+summary:'今天还没有收到每日 7 词的练习记录。'}</p>`:
+        `<div class="wd-hero"><div><h2>${title}</h2><p>${summary}</p>
+        ${done?'<button id="wd-recap">回顾今天的单词 →</button>':`<button id="wd-daily" ${!ready?'disabled':''}>${speaker} ${action} →</button>`}</div>${wave}</div>`}
+        <section class="wd-box wd-memory" aria-label="掌握记录">
+          <div class="row between"><h3>${parent?'单词掌握情况':'我记住的单词'}</h3><span class="wd-gain">${gained?'今天新记住 '+gained+' 个':'累计记录'}</span></div>
+          <div class="wd-totals">
+            <div><b>${learned.length}</b><span>已记住</span></div>
+            <div><b>${learning.length}</b><span>巩固中</span></div>
+            <div><b>${seen.length}</b><span>练过的词</span></div>
+          </div>
+          <div class="wd-bar"><i style="width:${part}%"></i></div>
+          <p class="wd-note">一个词连续 3 个练习日，听写、翻译和填空都一次答对，就算记住了。每天只算第一次三轮练习，复习答错会回到「巩固中」。</p>
+          ${wordsList('known','已记住',learned,'坚持复习，记住的单词会出现在这里。')}
+          ${wordsList('learning','巩固中',learning,'练完今天的单词，这里就会显示进度。')}
+        </section>
+        ${parent?'':`${notices?`<div class="wd-options">${notices}</div>`:''}
+        <details class="wd-box wd-extras"><summary>更多练习</summary><div class="wd-options">
+          <button id="wd-preview" class="quiet">试练三轮 · 不计成绩</button>
+          <button id="wd-start" ${local.drafts.extra?'disabled':''}>额外听写 · ${extra.length||7} 词</button>
+          ${weak.length?`<button id="wd-weak" ${local.drafts.extra?'disabled':''}>只练错词 · ${weak.length} 词</button>`:''}
+          </div><p class="wd-note">额外听写覆盖完整词库，只计入练过的词。每日任务不变。</p>
+        </details>`}
+        <div class="wd-box"><h3>最近练习</h3>${historyRows(all.slice(0,12))||'<p class="muted">完成练习后，在这里查看首答和订正结果。</p>'}</div>
+        ${credits}`);
+      function addList(key,items){
+        let limit=0;
+        function more(){
+          if(!items.length)return;
+          limit+=30;
+          find('#wd-list-'+key).innerHTML=items.slice(0,limit).map(x=>`<div class="wd-item"><div><b>${esc(x.word)}</b> <small>${esc(lookup.get(x.word)[1])}</small></div>
+            <span>${x.streak>=3?date(x.masteredOn)+' 记住':x.last===null?'仅练过听写':x.streak+' / 3 天'}${x.due===null?'':x.due<=now?' · 待复习':' · '+date(x.due)+' 起复习'}</span></div>`).join('');
+          if(limit>=items.length&&find('#wd-more-'+key))find('#wd-more-'+key).hidden=true;
+        }
+        more();on('#wd-more-'+key,more);
+      }
+      addList('known',learned);addList('learning',learning);
       on('#wd-refresh',reload);
-      for(const b of Object.keys(banks))on('#wd-bank-'+b,()=>{bank=b;if(!parent){local.selected=b;save()}menu()});
       if(parent)return;
-      on('#wd-daily',()=>start(daily,true));
-      on('#wd-one',()=>start(names.slice(0,7),true));
-      on('#wd-two',()=>start(names.slice(7),true));
-      on('#wd-preview',()=>start(daily.slice(0,3),true,true));
-      on('#wd-start',()=>start(suggested));
-      on('#wd-all',()=>start(names));
-      on('#wd-weak',()=>start(weak.slice(0,8).map(x=>x.word)));
-      on('#wd-drop',()=>{if(confirm('放弃这一轮未完成的练习？已完成的成绩会保留。')){delete local.drafts[bank];save();menu()}});
+      on('#wd-daily',()=>{if(today()!==now)return menu();start(daily,true,false,'daily')});
+      on('#wd-recap',()=>result(done));
+      on('#wd-preview',()=>start(shuffle(dailyPool.filter(w=>!daily.includes(w))).slice(0,3),true,true));
+      on('#wd-start',()=>start(extra.length?extra:shuffle(pool.length?pool:names).slice(0,7)));
+      on('#wd-weak',()=>start(weak));
+      older.forEach(([k,d],i)=>on('#wd-resume-'+i,()=>start(d.order,d.triple,false,k)));
     }
-    function start(list,triple=false,preview=false){
+    function start(list,triple=false,preview=false,slot='extra'){
       if(parent||!list.length)return;
       trial=preview;
-      session=(!trial&&local.drafts[bank])||{order:shuffle(list),answers:[],created:new Date().toISOString(),stage:'listen',triple};
+      bank=slot;
+      session=(!trial&&local.drafts[bank])||{order:slot==='daily'?list.slice():shuffle(list),answers:[],created:new Date().toISOString(),stage:'listen',triple};
       session.stage??='listen';
+      if(slot==='daily'&&!trial)storeDraft();
       if(session.stage==='listen')question();else contextQuestion();
     }
+
     function finish(){
       const round={id:crypto.randomUUID(),article:topic,status:'dictation',created:session.created,completedAt:new Date().toISOString(),practices:session.answers,recordings:[]};
       if(!trial){
@@ -335,9 +413,9 @@ window.Dictation = (() => {
 
     function question(){
       const d=session,index=d.answers.length, n=d.order.length;
-      const word=d.order[index], info=answerInfo(word,bank);
-      const special=bank==='class'?(word==='practise'?'英式拼写 · 动词':word==='object'?'名词':''):
-        (cues[word]||[meta.get(word).label.split(' · ')[0],word.includes(' ')?'短语，注意空格':'',word.includes('-')?'含连字符':''].filter(Boolean).join(' · '));
+      const word=d.order[index], source=sessionBank(word), info=answerInfo(word,source);
+      const special=source==='class'?(word==='practise'?'英式拼写 · 动词':word==='object'?'名词':''):
+        (cues[word]||[meta.get(word).label.split(' · ')[0].slice(3),word.includes(' ')?'短语，注意空格':'',word.includes('-')?'含连字符':''].filter(Boolean).join(' · '));
       paint(`<div class="row between"><div class="eyebrow">${stageLabel(d)}　/　${index+1} OF ${n}</div><button class="quiet" id="wd-pause">${trial?"退出试练":"暂停并返回"}</button></div>
         <div class="wd-bar"><i style="width:${100*index/n}%"></i></div>
         <div class="wd-box wd-quiz">
@@ -364,12 +442,12 @@ window.Dictation = (() => {
       function submit(typed){
         stopVoice();
         const at=new Date().toISOString();
-        if(!accepted(word,typed,bank)){
+        if(!accepted(word,typed,sessionBank(word))){
           d.miss??={first:typed,at,errors:0};
           d.miss.errors++;storeDraft();feedback(info,typed,false,false,index,n);
           return;
         }
-        const row={bank,word,first:d.miss?.first??typed,at:d.miss?.at||at,errors:d.miss?.errors||0};
+        const row={bank:source,daily:bank==='daily',word,first:d.miss?.first??typed,at:d.miss?.at||at,errors:d.miss?.errors||0};
         d.answers.push(row);delete d.miss;
         let round;
         if(d.answers.length===n){
@@ -424,7 +502,7 @@ window.Dictation = (() => {
         <div class="wd-box wd-quiz"><h3>${heading}</h3>${body}<div class="wd-note" id="wd-status" role="status"></div></div>`);
       on('#wd-pause',menu);
       function submit(typed){
-        const ok=meaning?typed===gloss:accepted(word,typed,bank);
+        const ok=meaning?typed===gloss:accepted(word,typed,sessionBank(word));
         const key=d.stage;
         row[key]??={first:typed,ok};
         let round, next='再试一次';
@@ -457,21 +535,35 @@ window.Dictation = (() => {
       }
     }
     function result(round){
+      const remembered=memory(rounds()).learned.length;
       const answers=round.practices, triple=!!answers[0].cloze;
       const misses=answers.filter(a=>!correct(a)||a.meaning?.ok===false||a.cloze?.ok===false);
-      paint(`<div class="eyebrow">ROUND COMPLETE　/　${bankName()}</div><h1>${triple?'三轮完成了！':'这一轮完成了！'}</h1>
+      paint(`<div class="eyebrow">ROUND COMPLETE</div><h1>${triple?'三轮完成了！':'这一轮完成了！'}</h1>
         <div class="wd-hero"><div><h2>${scores(answers)}</h2>
         <p>${trial?'试练结束，成绩不会保存。':misses.length?'已订正 '+misses.length+' 个词，明天再来试一试。':'全部一次答对，明天再来复习。'}</p>
         <button id="wd-done">回到单词训练</button></div>${wave}</div>
+        ${trial?'':`<p class="wd-total-note">目前已记住 <b>${remembered}</b> 个单词</p>`}
         <div class="wd-box"><h3>本轮回顾</h3>${review(answers)}</div>
-        ${misses.length?'<button id="wd-redo" class="primary">再练本轮错词</button>':''}`);
-      on('#wd-done',menu);on('#wd-redo',()=>start(misses.map(a=>a.word),triple,trial));
+        ${misses.length?'<button id="wd-redo" class="primary">再练本轮错词 · 不计成绩</button>':''}`);
+      on('#wd-done',menu);on('#wd-redo',()=>start(misses.map(a=>a.word),triple,true));
     }
 
+    let lastDay=today();
+    function checkDay(){
+      if(!active||lastDay===today())return;
+      lastDay=today();
+      if(!session)menu();
+    }
+    const timer=window.setInterval?.(checkDay,30000);
+    document.addEventListener?.('visibilitychange',checkDay);
     const retry=()=>void flush();
     window.addEventListener('online',retry);
     menu();retry();
-    return ()=>{active=false;window.removeEventListener('online',retry);stopVoice()};
+    return ()=>{
+      active=false;window.clearInterval?.(timer);
+      document.removeEventListener?.('visibilitychange',checkDay);
+      window.removeEventListener('online',retry);stopVoice();
+    };
   }
-  return {mount,isWord,progress,plan,names,diff,norm,day,firstScore,banks,contexts,meta,accepted,prompt,keyboard,answerInfo,classroomBlanks};
+  return {mount,isWord,progress,plan,names,diff,norm,day,firstScore,banks,contexts,meta,accepted,prompt,keyboard,answerInfo,classroomBlanks,memory,dailyPlan,difficulty,isDaily};
 })();
