@@ -56,8 +56,11 @@
  .td-act button{padding:8px 12px}
  .td-act .quiet{padding:8px}
 }
+.nav-short{display:none}
 @media(max-width:650px){
- .nav button{padding:8px 11px;font-size:14px}
+ .nav .nav-full{display:none}
+ .nav .nav-short{display:inline}
+ .nav button{flex:1;min-width:0;justify-content:center;padding:8px 0;font-size:14px;min-height:44px}
  .nav{margin-bottom:20px}
  .td-top{gap:5px;margin-bottom:14px}
  .td-top h1{font-size:24px}.td-top .eyebrow{font-size:11px}

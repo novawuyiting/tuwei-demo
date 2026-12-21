@@ -56,10 +56,10 @@ function readingList(){
 }
 function nav(){
  const selected=page==='detail'?'reading':page;
- const link=(key,id,label)=>`<button id="${id}" ${selected===key?'class="selected" aria-current="page"':''}>${label}</button>`;
+ const link=(key,id,label,short=label)=>`<button id="${id}" aria-label="${label}" ${selected===key?'class="selected" aria-current="page"' :''}><span class="nav-full">${label}</span><span class="nav-short">${short}</span></button>`;
  return `<aside class="nav" aria-label="学习导航"><div class="profile row"><div class="avatar">${isParent()?'家':esc(identity.member.name?.slice(0,1)||'学')}</div><div><strong>${esc(identity.member.name)}</strong><span>${isParent()?'家长':'学生'} · ${esc(identity.studentName)}</span></div></div>
-  ${link('home','todayNav','首页') }${link('reading','readingNav','阅读训练 ↗')}${link('words','wordsNav','单词训练 ↗')}
-  <button id="journal">学习记录</button><button id="family">家庭与同步</button></aside>`;
+  ${link('home','todayNav','首页') }${link('reading','readingNav','阅读训练 ↗','阅读')}${link('words','wordsNav','单词训练 ↗','单词')}
+  ${link('journal','journal','学习记录','记录')}${link('family','family','家庭与同步','家庭')}</aside>`;
 }
 // The reader and front page share a tab. A tiny receipt bridges the time until cloud sync.
 function localReading(member,rows,now){
