@@ -71,3 +71,13 @@ JavaScript 语法、数据覆盖及关键逻辑检查通过；尚未由开发端
 ## 单词训练（2026-12-20）
 
 正式首页的「单词训练」或 `#words` 可进入听写。学生点击开始后使用浏览器英语语音，支持重听、慢放、例句和键盘作答。词库采用英式拼写。未完成的练习保存在当前浏览器，完成整轮后通过现有家庭学习记录接口同步。家长可在单词训练页查看每轮首答及订正情况。听写使用独立的 dictation-v1 类型，不计入阅读打卡。运行 `node tests/dictation.test.cjs` 可在模拟账号中测试听写流程。
+
+## 分级单词与三轮练习（2026-12-21）
+
+课堂 15 词分为 7 词和 8 词。三轮练习按同一批词依次听写、选出语境中的中文义、键入句子缺词，各轮独立记录首答。试练使用内存，不占用正式草稿，不上传。旧版无 bank 字段的听写归入课堂。各词库独立保存进度，三轮完成才上传一条记录。三轮复习按三项首答安排，听写掌握度仅依据拼写。家长端按词库查看。
+
+CEFR-J 听写覆盖 A1 1066、A2 1244、B1 2140、B2 2417 个词头（含短语和变体组）。保留原表 7799 条词性记录，按原始词头去重并取最低等级，保留大小写有区别的词头。分级听写接受源表的变体，课堂按英式动词 practise 判分。本站补充释义、例句和练习，287 词支持三轮，其中包含课堂 15 词。CEFR-J 仅作分级参考。
+
+The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. Retrieved from http://www.cefr-j.org/download.html on 1/20/2020. © Tono Laboratory, TUFS. Distributed via [Open Language Profiles](https://github.com/openlanguageprofiles/olp-en-cefrj). Changes include compact encoding and grouping by headword. The source authors do not provide the Chinese glosses or exercises.
+
+原始文件 [cefrj-vocabulary-profile-1.5.csv](https://github.com/openlanguageprofiles/olp-en-cefrj/blob/master/cefrj-vocabulary-profile-1.5.csv) 可用 `python3 scripts/build-cefrj.py /path/to/cefrj-vocabulary-profile-1.5.csv` 重新生成静态词表。运行 `node tests/word-levels.test.cjs` 和 `node tests/dictation.test.cjs` 检查练习与旧版兼容性。

@@ -56,3 +56,29 @@
  .wd-quiz .wd-listen{gap:12px}#wd-play{width:60px;height:60px}
  #wd-form .primary{min-width:120px}.wd-letters{font-size:20px}
 }
+.wd-banks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 18px}
+.wd-banks button{position:relative;padding:11px 4px;color:#526961;border-radius:14px}
+.wd-banks b,.wd-banks small{display:block}
+.wd-banks b{font-size:17px}
+.wd-banks small{margin-top:4px;font-size:12px;font-variant-numeric:tabular-nums}
+.wd-banks i{font-size:11px;font-style:normal}
+.wd-banks button[aria-pressed=true]{color:#185747;border:1px solid #448273;background:#dfefe7;box-shadow:inset 0 0 0 1px #448273}
+.wd-preview{color:#674718;background:#fff1d4;text-align:center;font-size:14px;padding:9px;margin:0 0 15px;border-radius:10px}
+.wd-section{margin-top:28px}
+#word-trainer .wd-section h2{font-size:19px;margin:0}
+.wd-section+.wd-bar{margin:10px 0 16px}
+.wd-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px auto 0;max-width:480px}
+.wd-choices button{min-height:62px;font-size:16px}
+.wd-solution{overflow-wrap:anywhere}
+.wd-letters span{white-space:pre-wrap}
+.wd-quiz>p.wd-example{font-size:19px;line-height:1.55;margin:18px auto 20px;text-align:left}
+#word-trainer details.wd-note{font-size:12px;overflow-wrap:anywhere}
+details.wd-note summary{cursor:pointer}
+details.wd-note a{color:#276b61}
+@media(max-width:600px){
+ .wd-banks{gap:5px}.wd-banks small{font-size:11px}.wd-banks b{font-size:15px}
+ .wd-choices button{font-size:15px;padding:9px}
+ .wd-section{margin-top:22px}
+ #word-trainer .wd-section h2{font-size:16px}
+ .wd-solution{font-size:29px}
+}
