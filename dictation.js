@@ -335,15 +335,25 @@ window.Dictation = (() => {
     if(member.role==='student'){
       try{local=JSON.parse(localStorage.getItem(storageKey(member)))}catch{}
     }
-    const finished=r=>!r.sample&&isWord(r)&&isDaily(r)&&day(r.completedAt)===now;
-    const synced=cloud.find(finished);
-    const pending=!synced&&local?.pending?.some(finished);
-    const done=!!(synced||pending);
+    // A daily stamp and a calendar mark always come from the same completed round.
+    const days=new Set();
+    function collect(rows){
+      for(const r of rows){
+        if(r.sample||!isWord(r)||r.status!=='dictation'||!isDaily(r)||!r.completedAt)continue;
+        const n=day(r.completedAt);
+        if(n<=now)days.add(n);
+      }
+    }
+    collect(cloud);
+    const synced=days.has(now);
+    collect(local?.pending||[]);
+    const done=days.has(now);
+    const pending=done&&!synced;
     const d=local?.drafts?.daily;
     const draft=!!(!done&&d&&(day(d.created)===now||d.answers.length||d.miss)&&
       !cloud.some(r=>!r.sample&&isWord(r)&&isDaily(r)&&Date.parse(r.completedAt)>=Date.parse(d.created)));
     const steps=done?3:draft?['listen','meaning','cloze'].indexOf(d.stage):0;
-    return {done,steps,draft,pending:!!pending,cursor:draft?(steps===0?d.answers.length:d.cursor):0};
+    return {days,done,steps,draft,pending,cursor:draft?(steps===0?d.answers.length:d.cursor):0};
   }
   function mount({root,member,cloud,send,reload,task=false,goHome}){
     const parent=member.role==='parent';

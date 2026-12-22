@@ -82,7 +82,7 @@ function taskState(now=new Date()){
  const chosen=lessons.findIndex(l=>l.id===completed?.article);
  const reading=chosen>=0?chosen:(sorted.find(x=>x.group===1)||sorted[0]).index;
  const words=window.Dictation.dailyStatus(member,wordRecords,activity.today);
- return {activity,reading,completed,words,count:Number(activity.done)+Number(words.done)};
+ return {activity,learning:streak.learning(activity,words.days),reading,completed,words,count:Number(activity.done)+Number(words.done)};
 }
 function stamp(kind,done){
  const book=kind==='read';
@@ -118,7 +118,7 @@ function beacon(count){
  </svg>`;
 }
 function home(now=new Date()){
- const {activity,reading,completed,words,count}=taskState(now);
+ const {activity,learning,reading,completed,words,count}=taskState(now);
  const parent=isParent(), lesson=lessons[reading];
  const name=esc(identity.studentName||identity.member.name);
  const date=new Date(activity.today*86400000).toLocaleDateString('zh-CN',{timeZone:'UTC',month:'long',day:'numeric',weekday:'long'});
@@ -152,8 +152,8 @@ function home(now=new Date()){
      </article>
    </div>
    ${words.pending||completed?.localOnly?'<p class="td-sync" role="status">本机已完成，等待同步到家长端。</p>':''}
-   <div class="td-cal-title"><h2>阅读连胜日历</h2><span>每天完成一篇阅读，点亮一天</span></div>
-   <div class="reading-streak" id="readingStreak" role="region" aria-label="阅读打卡日历">${streak.panel(activity,parent)}</div>
+   <div class="td-cal-title"><h2>学习连胜日历</h2><span>完成任一项，点亮今天</span></div>
+   <div class="reading-streak" id="readingStreak" role="region" aria-label="学习打卡日历">${streak.panel(learning,parent)}</div>
  </div>`);
 }
 
@@ -190,7 +190,7 @@ function bind(){const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.on
  on('logout',async()=>{try{await api('/logout',{data:{}})}catch{}identity=null;records=[];wordRecords=[];await setting('delete');error='';choosePage('home')});on('refresh',refresh);
  const panel=document.getElementById('readingStreak');
  if(panel && identity && page==='home'){
-   streak.bind(panel,taskState().activity);
+   streak.bind(panel,taskState().learning);
    on('dailyReading',e=>{
     const index=Number(e.currentTarget.dataset.dailyIndex),info=taskState();
     if(info.reading!==index){render();return}

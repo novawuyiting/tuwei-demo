@@ -18,7 +18,7 @@ ctx.rows=rows;ctx.location={};
 for(const role of ['student','parent']){
  run('identity={member:{role:"'+role+'"}};records=[];filter="all"');
  assert.deepEqual(ids().slice(0,3),[13,14,15]);
- assert.match(run('home()'),/阅读打卡日历/);
+ assert.match(run('home()'),/学习打卡日历/);
  assert.ok(run('home()').includes('data-daily-index="13"'));
  run('records=rows');
  assert.equal(ids().length,16);

@@ -17,6 +17,13 @@ window.ReadingStreak = (() => {
       const n = dayNumber(r.completedAt || r.created);
       if (n <= today) days.add(n);
     }
+    return totals(days,today);
+  }
+  function learning(reading,wordDays) {
+    const days = new Set([...reading.days,...wordDays]);
+    return {...totals(days,reading.today),readingDays:reading.days,wordDays};
+  }
+  function totals(days,today) {
     let best = 0, current = 0, last;
     for (const n of [...days].sort((a,b) => a-b)) {
       current = n === last + 1 ? current + 1 : 1;
@@ -26,7 +33,7 @@ window.ReadingStreak = (() => {
     if (last < today - 1) current = 0;
     return {days,today,best,current,done:days.has(today)};
   }
-  function calendar({days,today}, offset) {
+  function calendar({days,today,readingDays,wordDays}, offset) {
     const now = new Date(today * DAY);
     const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()+offset, 1));
     const y = start.getUTCFullYear(), m = start.getUTCMonth()+1;
@@ -35,9 +42,11 @@ window.ReadingStreak = (() => {
     for (let n = first; n < end; n++) {
       const d = n-first+1, done = days.has(n), isToday = n === today;
       if (done) count++;
-      const label = `${m}月${d}日${isToday?' 今天':''}${done?' 已打卡':n<today?' 未打卡':''}`;
+      const words = wordDays?.has(n), both = words && readingDays.has(n);
+      const detail = !wordDays || !done ? '' : both ? ' · 阅读和单词都完成' : words ? ' · 单词' : ' · 阅读';
+      const label = `${m}月${d}日${isToday?' 今天':''}${done?' 已打卡':n<today?' 未打卡':''}${detail}`;
       cells += `<span role="img" aria-label="${label}" title="${label}"
-        class="rs-date${done?' rs-done':''}${n>today?' rs-future':''}"
+        class="rs-date${done?' rs-done':''}${both?' rs-both':words?' rs-words':''}${n>today?' rs-future':''}"
         ${isToday?'aria-current="date"':''} ${d===1?'style="grid-column:'+((start.getUTCDay()+6)%7+1)+'"':''}>${d}</span>`;
     }
     return `<div class="rs-head">
@@ -46,9 +55,17 @@ window.ReadingStreak = (() => {
       <button type="button" data-month="-1" aria-label="上个月">‹</button>
       <button type="button" data-month="1" aria-label="下个月" ${offset===0?'disabled':''}>›</button>
     </div><div class="rs-dates">${[...'一二三四五六日'].map(w=>'<small>'+w+'</small>').join('')}${cells}</div>
-    <div class="rs-key"><i></i>已打卡<i></i>今天<span>北京时间</span></div>`;
+    <div class="rs-key">${wordDays?'<i></i>阅读<i class="rs-word-dot"></i>单词<b aria-hidden="true">★</b>两项都完成':'<i></i>已打卡'}<i class="rs-today-dot"></i>今天<span>北京时间</span></div>`;
   }
-  function message({current,done,best}, parent) {
+  function message({current,done,best,today,wordDays,readingDays}, parent) {
+    if (wordDays) {
+      if (!done) return parent ? '今天还没有新的打卡。' : current
+        ? `今天任选一项完成，就能连续打卡 ${current+1} 天。`
+        : '读一篇故事或练完每日 7 词，点亮今天吧。';
+      if (readingDays.has(today) && wordDays.has(today)) return '今天两枚章都拿到了，日历上多了一颗星！';
+      const task = wordDays.has(today) ? '单词' : '阅读';
+      return `今天已完成${task}，${current===1?'第一天打卡成功！':'连续打卡 '+current+' 天啦！'}`;
+    }
     if (parent) return done ? '今天已完成阅读打卡。' : '今天还没有新的打卡。';
     if (done) {
       if ([3,7,14].includes(current) || current % 30 === 0) return `达成 ${current} 天连胜！明天再来读一篇吧。`;
@@ -93,5 +110,5 @@ window.ReadingStreak = (() => {
     window.setInterval?.(check, 30000);
     document.addEventListener?.('visibilitychange', check);
   }
-  return {summary,calendar,message,panel,bind,watchDay};
+  return {summary,learning,calendar,message,panel,bind,watchDay};
 })();
