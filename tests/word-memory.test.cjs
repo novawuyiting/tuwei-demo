@@ -67,16 +67,42 @@ assert.deepEqual(Array.from(initial.stages,s=>s.ready),[208,54,21,36]);
 assert.equal(initial.stages[0].next,10);
 const firstVoyage=voyage(check([record(0,start),record(0,start)],0));
 assert.equal(firstVoyage.seen,7);
-assert.equal(firstVoyage.total,0);
+assert.equal(firstVoyage.total,7);
 assert.equal(firstVoyage.stages[0].seen,7);
 assert.equal(firstVoyage.stages[0].learning.length,7);
-assert.equal(firstVoyage.stages[0].count,0);
+assert.equal(firstVoyage.stages[0].count,7);
+assert.equal(firstVoyage.stages[0].learned.length,0);
+assert.equal(voyage(check([old])).total,0);
+const corrected=record(0,start);
+corrected.status='dictation';
+for(const a of corrected.practices){
+  a.first='';a.meaning.ok=false;a.cloze.ok=false;
+}
+const before=JSON.stringify(corrected);
+const redo=record(1,start);
+assert.equal(voyage(check([corrected])).total,7);
+assert.equal(check([corrected]).learned.length,0);
+assert.equal(check([corrected]).seen[0].due,firstDay+1);
+assert.equal(voyage(check([corrected,redo,corrected])).total,7);
+assert.ok(check([redo,corrected]).collected.every(x=>x.collectedOn===firstDay&&x.firstRound===corrected.id));
+assert.equal(JSON.stringify(corrected),before);
+for(const invalid of [{sample:true},{trial:true},{status:'draft'},{completedAt:null},{practices:corrected.practices.map(a=>({...a,cloze:null}))}]){
+  assert.equal(voyage(check([{...corrected,...invalid}])).total,0);
+}
+assert.equal(voyage(check([corrected],-1)).total,0);
 assert.equal(stageOf.size,6867);
 const mastered=voyage(check(journey,300));
 assert.equal(mastered.total,319);
 assert.equal(mastered.stages.reduce((n,s)=>n+s.count,0),319);
 const ten=Array.from(stageOf.keys()).slice(0,10);
 const flag=voyage(check([0,1,3].map(d=>record(d,ten))));
+const lastThree=[...stageOf.keys()].filter(w=>!start.includes(w)).slice(0,3);
+const recheck=record(2,[...start,...lastThree]);
+recheck.practices.forEach(a=>a.cloze.ok=false);
+const earned=voyage(check([corrected,record(1,lastThree),recheck]));
+assert.equal(earned.stages[0].count,10);
+assert.equal(earned.stages[0].learned.length,0);
+assert.equal(earned.stages[0].flags,1);
 assert.equal(flag.stages[0].next,25);
 assert.equal(flag.stages[0].flags,1);
 assert.equal(flag.stages[0].count,10);

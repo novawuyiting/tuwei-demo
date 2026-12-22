@@ -135,6 +135,8 @@ function listen(n,b){
   assert.deepEqual(filled.sort(),batch.slice().sort());
   await tick();assert.equal(calls.length,1);
   assert.ok(root.html.includes('听写 首答正确 8 / 8　翻译 7 / 8　填空 7 / 8'));
+  assert.ok(root.html.includes('本轮新收集 <b>8</b> 个词'));
+  assert.equal(ctx.Dictation.memory(cloud).learned.length,0);
   hit('done');
   for(const b of Object.keys(counts)){
     close();
@@ -170,6 +172,8 @@ function listen(n,b){
   assert.ok(!root.html.includes('id="wd-daily"'));
   assert.match(root.html,/今天练了 <b>\d+<\/b> 词 · 累计练过/);
   assert.match(root.querySelector('#wd-port-log').innerHTML,/这一站练过/);
+  assert.match(root.querySelector('#wd-port-log').innerHTML,/订正也算/);
+  assert.match(root.html,/已收集 \/ 远航目标/);
   assert.match(root.querySelector('[data-sync]').textContent,/已同步/);
   const original=JSON.stringify([cloud,[...saved]]);
   hit('replay');

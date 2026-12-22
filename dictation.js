@@ -84,7 +84,7 @@ window.Dictation = (() => {
   // A completed three-stage exercise supplies one independent observation per Beijing day.
   function memory(records,now=today()){
     const byWord=new Map();
-    const ordered=records.filter(r=>isWord(r)&&!r.sample&&r.completedAt&&day(r.completedAt)<=now)
+    const ordered=records.filter(r=>isWord(r)&&!r.sample&&!r.trial&&(!r.status||r.status==='dictation')&&r.completedAt&&day(r.completedAt)<=now)
       .sort((a,b)=>Date.parse(a.completedAt)-Date.parse(b.completedAt)||String(a.id).localeCompare(String(b.id)));
     for(const round of ordered){
       const dateKey=day(round.completedAt);
@@ -93,7 +93,10 @@ window.Dictation = (() => {
         if(!byWord.has(a.word))byWord.set(a.word,{word:a.word,streak:0,missed:0,last:null,due:null,masteredOn:null});
         const state=byWord.get(a.word);
         state.seen=dateKey;state.spellingMiss=!correct(a);
-        if(!a.meaning||!a.cloze||state.last===dateKey)continue;
+        // finish() only persists a triple after every correction has been answered correctly.
+        // The .ok fields describe the first attempt, so false still earns voyage credit.
+        if(typeof a.meaning?.ok!=='boolean'||typeof a.cloze?.ok!=='boolean'||state.last===dateKey)continue;
+        if(state.last===null){state.collectedOn=dateKey;state.firstRound=round.id}
         state.last=dateKey;
         if(correct(a)&&a.meaning.ok===true&&a.cloze.ok===true){
           state.streak++;
@@ -108,7 +111,8 @@ window.Dictation = (() => {
     const seen=[...byWord.values()].sort((a,b)=>b.seen-a.seen||a.word.localeCompare(b.word));
     const learned=seen.filter(x=>x.streak>=3).sort((a,b)=>b.masteredOn-a.masteredOn);
     const learning=seen.filter(x=>x.streak<3);
-    return {byWord,seen,learned,learning};
+    const collected=seen.filter(x=>x.collectedOn!=null);
+    return {byWord,seen,learned,learning,collected};
   }
   const dailyPool=[...new Set([...levels.flatMap(b=>contexts[b]||[]),...names])];
   function difficulty(word){
@@ -129,13 +133,13 @@ window.Dictation = (() => {
       const learned=report.learned.filter(here),learning=report.learning.filter(here);
       const size=orderedWords.slice(i*stageSize,(i+1)*stageSize).length;
       const ready=dailyPool.filter(w=>stageOf.get(w)===i).length;
-      const count=learned.length;
+      const count=report.collected.filter(here).length;
       const next=flags.find(n=>n>count);
-      return {name,learned,learning,seen:count+learning.length,count,next,size,ready,flags:flags.filter(n=>n<=count).length};
+      return {name,learned,learning,seen:learned.length+learning.length,count,next,size,ready,flags:flags.filter(n=>n<=count).length};
     });
     // The boat traces the total distance. Individual islands report only their own words.
     const nextStage=stages.findIndex(s=>s.count<s.ready);
-    return {stages,seen:report.seen.length,total:report.learned.length,active:nextStage===-1?3:nextStage};
+    return {stages,seen:report.seen.length,total:report.collected.length,active:nextStage===-1?3:nextStage};
   }
   function seaChart(v){
     const {total,stages}=v;
@@ -158,7 +162,7 @@ window.Dictation = (() => {
       ${art}
       ${stages[j].flags?`<g transform="translate(38 -3)"><path d="M0 0V-38" stroke="#285656" stroke-width="3"/><path d="M0-38L26-30L0-22Z" fill="#f26545" stroke="white" stroke-width="1.5"/></g>`:''}
       </g>`;
-    return `<svg class="wd-sea" viewBox="0 0 800 202" role="img" aria-label="四段航程，已记住 ${number(total)} 个单词，目的地 8,000 词">
+    return `<svg class="wd-sea" viewBox="0 0 800 202" role="img" aria-label="四段航程，已收集 ${number(total)} 个单词，目的地 8,000 词">
       <defs>
         <linearGradient id="wd-lagoon" x2="0" y2="1"><stop stop-color="#dcf4ee"/><stop offset="1" stop-color="#9adee0"/></linearGradient>
         <pattern id="wd-ripple" width="127" height="46" patternUnits="userSpaceOnUse">
@@ -408,15 +412,15 @@ window.Dictation = (() => {
     function chartHTML(v,gained,practised){
       return `<section class="wd-chart" aria-label="单词航海图">
         <div class="wd-maphead"><div><h2>单词航海图</h2>
-          <span>今天练了 <b>${practised}</b> 词 · 累计练过 <b>${number(v.seen)}</b> 词${gained?' · 今天新记住 '+gained+' 词！':''}</span></div>
-          <div class="wd-distance"><strong>${number(v.total)}</strong> / ${number(goal)} 词<small>已记住 / 远航目标</small></div>
+          <span>今天练了 <b>${practised}</b> 词 · 累计练过 <b>${number(v.seen)}</b> 词${gained?' · 今天新收集 '+gained+' 词！':''}</span></div>
+          <div class="wd-distance"><strong>${number(v.total)}</strong> / ${number(goal)} 词<small>已收集 / 远航目标</small></div>
         </div>
         <div class="wd-waters">${seaChart(v)}
           ${v.stages.map((s,i)=>`<button class="wd-land" id="wd-land-${i}" tabindex="-1" aria-label="查看${s.name}的航海日志" style="left:${[16,38,62,86][i]}%"></button>`).join('')}
         </div>
         <div class="wd-ports" role="group" aria-label="四段航程">${v.stages.map((s,i)=>`<button id="wd-port-${i}" aria-pressed="${i===v.active}" aria-controls="wd-port-log">
-          <small>第${'一二三四'[i]}站</small><b>${s.name}</b><span>练过 ${number(s.seen)} 词</span><small>记住 ${number(s.count)} / 2,000</small>
-          <i><i style="width:${s.count/stageSize*100}%"></i></i></button>`).join('')}
+          <small>第${'一二三四'[i]}站</small><b>${s.name}</b><span>练过 ${number(s.seen)} 词</span><small>收集 ${number(s.count)} / 2,000</small>
+          <i><i style="width:${s.count/stageSize*100}%;min-width:${s.count?3:0}px"></i></i></button>`).join('')}
         </div>
         <div id="wd-port-log" aria-live="polite"></div>
         ${parent?`<p class="wd-capacity">远航目标共 8,000 词。已收录 ${number(orderedWords.length)} 词，其中 ${dailyPool.length} 词有完整三轮练习。第 4 站还需补充 ${number(goal-orderedWords.length)} 词。</p>`:''}
@@ -430,18 +434,18 @@ window.Dictation = (() => {
         const gap=s.next?s.next-last:1;
         const fill=s.next?(s.count-last)/gap:1;
         const tag=s.next?(s.flags?'下一面旗':'第一面旗'):'已抵达';
-        const label=s.next?`再记住 ${number(s.next-s.count)} 个词，就能升起${s.flags?'下一':'第一'}面旗！`:'这段航程的旗帜已全部升起！';
+        const label=s.next?`再收集 ${number(s.next-s.count)} 个新词，就能升起${s.flags?'下一':'第一'}面旗！`:'这段航程的旗帜已全部升起！';
         const known=s.learned.map(x=>`<span>${esc(x.word)}</span>`);
         const panel=find('#wd-port-log');
         panel.innerHTML=`<div class="wd-island">
           <div class="wd-flag"><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M5 24V2" stroke="#315655" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3Q10 0 15 3T23 3L20 9L23 14Q19 17 14 14T6 14Z" fill="#e8623d"/></svg></div>
-          <div class="wd-steps"><b>${s.name} · ${tag}</b><span>已记住 ${number(s.count)} / ${number(s.next||stageSize)} 词</span>
+          <div class="wd-steps"><b>${s.name} · ${tag}</b><span>已收集 ${number(s.count)} / ${number(s.next||stageSize)} 词</span>
           <div class="wd-mile" role="progressbar" aria-label="${tag}进度" aria-valuemin="${last}" aria-valuemax="${s.next||stageSize}" aria-valuenow="${s.count}"><i style="width:${100*fill}%"></i></div>
-          <p>${label}</p><p>这一站练过 ${s.seen} 词，${s.learning.length} 词在巩固。一个词连续 3 个练习日三轮都首答正确，就算记住了。</p></div></div>
-          <details class="wd-port-words"><summary>${s.name}的航海日志 · 已记住 ${s.count} 词 · 巩固中 ${s.learning.length} 词</summary>
+          <p>${label}</p><p>这一站练过 ${s.seen} 词。三轮都答对就能收集，订正也算！每个词只收一次。</p></div></div>
+          <details class="wd-port-words"><summary>${s.name}的航海日志 · 已记住 ${s.learned.length} 词 · 巩固中 ${s.learning.length} 词</summary>
           <p>这一站收录了 ${number(s.size)} 个词，其中 ${s.ready} 个可练三轮。${s.size<stageSize?'其余词还在准备中。':''}</p>
           <div class="wd-chips">${known.length?known.join(''):'记住的单词会收藏在这里。'}</div>
-          ${s.learning.length?`<p>巩固中</p><div class="wd-chips">${s.learning.map(x=>`<span>${esc(x.word)} · ${x.last===null?'仅听写':x.streak+'/3 天'}</span>`).join('')}</div>`:''}</details>`;
+          ${s.learning.length?`<p>巩固中</p><div class="wd-chips">${s.learning.map(x=>`<span>${esc(x.word)} · ${x.last===null?'仅听写':x.streak?x.streak+'/3 天':'已收集'}</span>`).join('')}</div>`:''}</details>`;
       };
       v.stages.forEach((_,i)=>{
         on('#wd-port-'+i,()=>show(i));
@@ -469,7 +473,7 @@ window.Dictation = (() => {
       const action=activeDraft?'继续'+stageNames[draft.stage]:'开始三轮练习';
       const summary=done?scores(done.practices):activeDraft?stageLabel(draft)+' · 已答 '+count+' / 7 词':'① 听写　② 选中文义　③ 四选一填空';
       const {learned,learning,seen}=report;
-      const gained=learned.filter(x=>x.masteredOn===now).length;
+      const gained=report.collected.filter(x=>x.collectedOn===now).length;
       const map=voyage(report);
       const wordsList=(key,title,items,empty)=>`<details class="wd-log wd-vocab"><summary>${title} · ${items.length} 词</summary>
         <div id="wd-list-${key}">${items.length?'':empty}</div>${items.length>30?`<button class="quiet" id="wd-more-${key}">显示更多</button>`:''}</details>`;
@@ -487,10 +491,10 @@ window.Dictation = (() => {
         ${parent?`<p class="wd-note">${done?'今日已完成 · '+summary:'今天还没有收到每日 7 词的练习记录。'}</p>`:
         `<div class="wd-hero wd-today"><div><h2>${title}</h2><p>${summary}</p>
         ${done?'<button id="wd-recap">回顾今天的单词 →</button>'+(ready?' <button id="wd-replay">重练今日填空 · 不计成绩</button>':''):`<button id="wd-daily" ${!ready?'disabled':''}>${speaker} ${action} →</button>`}</div>${wave}</div>`}
-        ${canLoad?chartHTML(map,gained,seen.filter(x=>x.seen===now).length):'<p>已记住 '+learned.length+' / 8,000 词</p>'}
+        ${canLoad?chartHTML(map,gained,seen.filter(x=>x.seen===now).length):'<p>已收集 '+map.total+' / 8,000 词</p>'}
         <section class="wd-box wd-memory" aria-label="掌握记录">
           <div class="row between"><h3>单词本</h3><span class="wd-gain">练过 ${number(seen.length)} 个词</span></div>
-          <p class="wd-note">一个词连续 3 个练习日，听写、翻译和填空都一次答对，就算记住了。每天只算第一次三轮练习，复习答错会回到「巩固中」。</p>
+          <p class="wd-note">听写、翻译和填空连续 3 个练习日都一次答对，就算「已记住」。复习答错会回到「巩固中」，收集的单词和旗帜都会保留。</p>
           ${wordsList('known','已记住',learned,'坚持复习，记住的单词会出现在这里。')}
           ${wordsList('learning','巩固中',learning,'练完今天的单词，这里就会显示进度。')}
         </section>
@@ -509,7 +513,7 @@ window.Dictation = (() => {
           if(!items.length)return;
           limit+=30;
           find('#wd-list-'+key).innerHTML=items.slice(0,limit).map(x=>`<div class="wd-item"><div><b>${esc(x.word)}</b> <small>${esc(lookup.get(x.word)[1])}</small></div>
-            <span>${x.streak>=3?date(x.masteredOn)+' 记住':x.last===null?'仅练过听写':x.streak+' / 3 天'}${x.due===null?'':x.due<=now?' · 待复习':' · '+date(x.due)+' 起复习'}</span></div>`).join('');
+            <span>${x.streak>=3?date(x.masteredOn)+' 记住':x.last===null?'仅练过听写':x.streak?x.streak+' / 3 天':'已收集'}${x.due===null?'':x.due<=now?' · 待复习':' · '+date(x.due)+' 起复习'}</span></div>`).join('');
           if(limit>=items.length&&find('#wd-more-'+key))find('#wd-more-'+key).hidden=true;
         }
         more();on('#wd-more-'+key,more);
@@ -713,14 +717,15 @@ window.Dictation = (() => {
           <button class="primary" id="wd-done">回到单词训练</button></div>`);
         on('#wd-done',menu);return;
       }
-      const remembered=memory(rounds()).learned.length;
+      const report=memory(rounds());
+      const added=report.collected.filter(x=>x.firstRound===round.id).length;
       const answers=round.practices, triple=!!answers[0].cloze;
       const misses=answers.filter(a=>!correct(a)||a.meaning?.ok===false||a.cloze?.ok===false);
       paint(`<div class="eyebrow">ROUND COMPLETE</div><h1>${triple?'三轮完成了！':'这一轮完成了！'}</h1>
         <div class="wd-hero"><div><h2>${scores(answers)}</h2>
         <p>${trial?'试练结束，成绩不会保存。':misses.length?'已订正 '+misses.length+' 个词，明天再来试一试。':'全部一次答对，明天再来复习。'}</p>
         ${goHome&&!trial&&isDaily(round)?'<button id="wd-home">回到首页 · 查看集章 →</button> ':''}<button id="wd-done">回到单词训练</button></div>${wave}</div>
-        ${trial?'':`<p class="wd-total-note">本轮练了 <b>${answers.length}</b> 个词 · 累计已记住 <b>${remembered}</b> 个单词</p>`}
+        ${trial?'':`<p class="wd-total-note">${triple?(added?'本轮新收集 <b>'+added+'</b> 个词':'本轮巩固了 <b>'+answers.length+'</b> 个词'):'本轮听写了 <b>'+answers.length+'</b> 个词'} · 累计收集 <b>${report.collected.length}</b> 个词</p>`}
         <div class="wd-box"><h3>本轮回顾</h3>${review(answers)}</div>
         ${misses.length?'<button id="wd-redo" class="primary">再练本轮错词 · 不计成绩</button>':''}`);
       on('#wd-home',goHome);on('#wd-done',menu);on('#wd-redo',()=>start(misses.map(a=>a.word),triple,true));
