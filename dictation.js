@@ -18,24 +18,8 @@ window.Dictation = (() => {
     ['object','物体；东西','Can you name the object in the box?','ob + ject，注意中间的 j。'],
     ['practise','练习（动词）','I practise the piano every day.','英式和澳式英语中，动词用 s，名词 practice 用 c。']
   ];
-  // Classroom cloze items use new contexts so students need to transfer the vocabulary.
-  const classroomBlanks={
-    cover:'I recognised the book by the red bird on its _____.',
-    attend:'All team members must _____ the meeting on Monday.',
-    complete:'Please _____ the form by filling in every box.',
-    suitable:'The water is shallow, so this pool is _____ for beginners.',
-    involve:'Does the trip _____ a long walk through the forest?',
-    personality:'Her friendly _____ makes new classmates feel welcome.',
-    revolution:'The invention of the steam engine helped bring about an industrial _____.',
-    reliable:'We need a _____ bus service that always arrives on time.',
-    leader:'Our group chose a _____ to organise the work.',
-    popular:'The song is so _____ that nearly everyone knows the words.',
-    variety:'The market sells a wide _____ of fresh fruit.',
-    furthermore:'The train costs less than the plane. _____, it takes us straight to the city centre.',
-    majority:'Eighteen out of twenty students voted yes, so a clear _____ supported the idea.',
-    object:'She felt a hard, round _____ at the bottom of her bag.',
-    practise:'We need to _____ our song before the concert.'
-  };
+  const clozeBank=window.WordCloze||{};
+  const canFill=w=>!!clozeBank[w];
   const lookup = new Map(words.map(w=>[w[0],w]));
   const names = [...lookup.keys()];
   const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -147,11 +131,11 @@ window.Dictation = (() => {
       const ready=dailyPool.filter(w=>stageOf.get(w)===i).length;
       const count=learned.length;
       const next=flags.find(n=>n>count);
-      return {name,learned,learning,count,next,size,ready,flags:flags.filter(n=>n<=count).length};
+      return {name,learned,learning,seen:count+learning.length,count,next,size,ready,flags:flags.filter(n=>n<=count).length};
     });
     // The boat traces the total distance. Individual islands report only their own words.
     const nextStage=stages.findIndex(s=>s.count<s.ready);
-    return {stages,total:report.learned.length,active:nextStage===-1?3:nextStage};
+    return {stages,seen:report.seen.length,total:report.learned.length,active:nextStage===-1?3:nextStage};
   }
   function seaChart(v){
     const {total,stages}=v;
@@ -375,7 +359,8 @@ window.Dictation = (() => {
       const el=find('[data-sync]');
       if(!el)return;
       if(trial){el.textContent='试练 · 不保存成绩，不影响今日任务';return}
-      el.textContent=(!storage?'本机保存不可用，请保持页面打开。 ':'')+(failed?'暂未同步，联网后点击重试':local.pending.length?'正在同步听写成绩…':justSynced?'成绩已同步到家长端':'完成全部所选练习后同步到家长端');
+      const syncedToday=cloud.some(r=>!r.sample&&isWord(r)&&isDaily(r)&&day(r.completedAt)===today());
+      el.textContent=(!storage?'本机保存不可用，请保持页面打开。 ':'')+(failed?'暂未同步，联网后点击重试':local.pending.length?'正在同步听写成绩…':justSynced?'成绩已同步到家长端':syncedToday?'今日 7 词已同步到家长端':'完成全部所选练习后同步到家长端');
       if(failed){const b=document.createElement('button');b.textContent='重试同步';b.onclick=flush;el.append(b)}
     }
     async function flush(){
@@ -393,7 +378,9 @@ window.Dictation = (() => {
         }
       }catch{failed=true}finally{syncing=false;syncInfo()}
     }
+    let clearQuestion=()=>{};
     function paint(content){
+      clearQuestion();clearQuestion=()=>{};
       if(root.getBoundingClientRect?.().top<0)root.scrollIntoView({block:'start'});
       root.innerHTML=(trial?'<div class="wd-preview">试练 · 不计成绩</div>':'')+content+'<div class="wd-note" data-sync aria-live="polite"></div>';
       syncInfo();
@@ -418,17 +405,17 @@ window.Dictation = (() => {
     const stageNames={listen:'听写',meaning:'翻译',cloze:'填空'};
     const stageLabel=d=>d.triple?`${Object.keys(stageNames).indexOf(d.stage)+1} / 3 · ${stageNames[d.stage]}`:'听写';
     const credits='<details class="wd-note"><summary>词表来源</summary>CEFR-J 分级供学习参考，不代表 AEAS 官方要求。释义和例句由本站补充。<br>The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo University of Foreign Studies. © Tono Laboratory, TUFS. <a href="http://www.cefr-j.org/download.html">原始词表</a> · <a href="https://github.com/openlanguageprofiles/olp-en-cefrj">Open Language Profiles</a></details>';
-    function chartHTML(v,gained){
+    function chartHTML(v,gained,practised){
       return `<section class="wd-chart" aria-label="单词航海图">
         <div class="wd-maphead"><div><h2>单词航海图</h2>
-          <span>${gained?'今天新记住 '+gained+' 个词！':'点一座岛，看看你的航海日志。'}</span></div>
+          <span>今天练了 <b>${practised}</b> 词 · 累计练过 <b>${number(v.seen)}</b> 词${gained?' · 今天新记住 '+gained+' 词！':''}</span></div>
           <div class="wd-distance"><strong>${number(v.total)}</strong> / ${number(goal)} 词<small>已记住 / 远航目标</small></div>
         </div>
         <div class="wd-waters">${seaChart(v)}
           ${v.stages.map((s,i)=>`<button class="wd-land" id="wd-land-${i}" tabindex="-1" aria-label="查看${s.name}的航海日志" style="left:${[16,38,62,86][i]}%"></button>`).join('')}
         </div>
         <div class="wd-ports" role="group" aria-label="四段航程">${v.stages.map((s,i)=>`<button id="wd-port-${i}" aria-pressed="${i===v.active}" aria-controls="wd-port-log">
-          <small>第${'一二三四'[i]}站</small><b>${s.name}</b><span>${number(s.count)} / 2,000</span>
+          <small>第${'一二三四'[i]}站</small><b>${s.name}</b><span>练过 ${number(s.seen)} 词</span><small>记住 ${number(s.count)} / 2,000</small>
           <i><i style="width:${s.count/stageSize*100}%"></i></i></button>`).join('')}
         </div>
         <div id="wd-port-log" aria-live="polite"></div>
@@ -448,12 +435,13 @@ window.Dictation = (() => {
         const panel=find('#wd-port-log');
         panel.innerHTML=`<div class="wd-island">
           <div class="wd-flag"><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M5 24V2" stroke="#315655" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3Q10 0 15 3T23 3L20 9L23 14Q19 17 14 14T6 14Z" fill="#e8623d"/></svg></div>
-          <div class="wd-steps"><b>${s.name} · ${tag}</b><span>${number(s.count)} / ${number(s.next||stageSize)} 词</span>
+          <div class="wd-steps"><b>${s.name} · ${tag}</b><span>已记住 ${number(s.count)} / ${number(s.next||stageSize)} 词</span>
           <div class="wd-mile" role="progressbar" aria-label="${tag}进度" aria-valuemin="${last}" aria-valuemax="${s.next||stageSize}" aria-valuenow="${s.count}"><i style="width:${100*fill}%"></i></div>
-          <p>${label}</p></div></div>
+          <p>${label}</p><p>这一站练过 ${s.seen} 词，${s.learning.length} 词在巩固。一个词连续 3 个练习日三轮都首答正确，就算记住了。</p></div></div>
           <details class="wd-port-words"><summary>${s.name}的航海日志 · 已记住 ${s.count} 词 · 巩固中 ${s.learning.length} 词</summary>
           <p>这一站收录了 ${number(s.size)} 个词，其中 ${s.ready} 个可练三轮。${s.size<stageSize?'其余词还在准备中。':''}</p>
-          <div class="wd-chips">${known.length?known.join(''):'记住的单词会收藏在这里。'}</div></details>`;
+          <div class="wd-chips">${known.length?known.join(''):'记住的单词会收藏在这里。'}</div>
+          ${s.learning.length?`<p>巩固中</p><div class="wd-chips">${s.learning.map(x=>`<span>${esc(x.word)} · ${x.last===null?'仅听写':x.streak+'/3 天'}</span>`).join('')}</div>`:''}</details>`;
       };
       v.stages.forEach((_,i)=>{
         on('#wd-port-'+i,()=>show(i));
@@ -479,27 +467,27 @@ window.Dictation = (() => {
       const count=activeDraft?(draft.stage==='listen'?draft.answers.length:draft.cursor):0;
       const title=done?'今天的 7 个词练完了！':activeDraft?'继续今天的 7 个词':'今天的 7 个词';
       const action=activeDraft?'继续'+stageNames[draft.stage]:'开始三轮练习';
-      const summary=done?scores(done.practices):activeDraft?stageLabel(draft)+' · 已答 '+count+' / 7 词':'① 听写　② 选中文义　③ 句子填空';
+      const summary=done?scores(done.practices):activeDraft?stageLabel(draft)+' · 已答 '+count+' / 7 词':'① 听写　② 选中文义　③ 四选一填空';
       const {learned,learning,seen}=report;
       const gained=learned.filter(x=>x.masteredOn===now).length;
       const map=voyage(report);
       const wordsList=(key,title,items,empty)=>`<details class="wd-log wd-vocab"><summary>${title} · ${items.length} 词</summary>
         <div id="wd-list-${key}">${items.length?'':empty}</div>${items.length>30?`<button class="quiet" id="wd-more-${key}">显示更多</button>`:''}</details>`;
       const older=Object.entries(local.drafts).filter(([k,v])=>v&&k!=='daily');
-      const canLoad=levels.every(b=>banks[b])&&window.WordContext;
-      const ready=draft?draft.order.every(hasContext):canLoad;
+      const canLoad=levels.every(b=>banks[b])&&window.WordContext&&dailyPool.every(canFill);
+      const ready=canLoad&&(!draft||draft.order.every(hasContext));
       const pool=orderedWords;
       const extra=shuffle((pool.length?pool:names).filter(w=>!report.byWord.has(w)&&!daily.includes(w)))
         .sort((a,b)=>tier(a)-tier(b)).slice(0,7);
       const weak=learning.filter(x=>x.last===null?x.spellingMiss:x.streak===0).slice(0,7).map(x=>x.word);
-      const notices=older.map(([k,d],i)=>`<button id="wd-resume-${i}" ${d.order.some(w=>!lookup.has(w)||(d.triple&&!hasContext(w)))?'disabled':''}>继续${stageNames[d.stage||'listen']} · ${d.order.length} 词</button>`).join('');
+      const notices=older.map(([k,d],i)=>`<button id="wd-resume-${i}" ${d.order.some(w=>!lookup.has(w)||(d.triple&&(!hasContext(w)||!canFill(w))))?'disabled':''}>继续${stageNames[d.stage||'listen']} · ${d.order.length} 词</button>`).join('');
       paint(`<div class="eyebrow">DAILY WORDS　/　${date(now)}</div>
         <div class="row between"><h1>${parent?'单词训练记录':'单词训练'}</h1><button id="wd-refresh" class="quiet">刷新进度</button></div>
         ${!canLoad?'<p class="muted">部分词库未加载，请联网刷新页面。</p>':''}
         ${parent?`<p class="wd-note">${done?'今日已完成 · '+summary:'今天还没有收到每日 7 词的练习记录。'}</p>`:
         `<div class="wd-hero wd-today"><div><h2>${title}</h2><p>${summary}</p>
-        ${done?'<button id="wd-recap">回顾今天的单词 →</button>':`<button id="wd-daily" ${!ready?'disabled':''}>${speaker} ${action} →</button>`}</div>${wave}</div>`}
-        ${canLoad?chartHTML(map,gained):'<p>已记住 '+learned.length+' / 8,000 词</p>'}
+        ${done?'<button id="wd-recap">回顾今天的单词 →</button>'+(ready?' <button id="wd-replay">重练今日填空 · 不计成绩</button>':''):`<button id="wd-daily" ${!ready?'disabled':''}>${speaker} ${action} →</button>`}</div>${wave}</div>`}
+        ${canLoad?chartHTML(map,gained,seen.filter(x=>x.seen===now).length):'<p>已记住 '+learned.length+' / 8,000 词</p>'}
         <section class="wd-box wd-memory" aria-label="掌握记录">
           <div class="row between"><h3>单词本</h3><span class="wd-gain">练过 ${number(seen.length)} 个词</span></div>
           <p class="wd-note">一个词连续 3 个练习日，听写、翻译和填空都一次答对，就算记住了。每天只算第一次三轮练习，复习答错会回到「巩固中」。</p>
@@ -508,7 +496,7 @@ window.Dictation = (() => {
         </section>
         ${parent?'':`${notices?`<div class="wd-options">${notices}</div>`:''}
         <details class="wd-box wd-extras"><summary>更多练习</summary><div class="wd-options">
-          <button id="wd-preview" class="quiet">试练三轮 · 不计成绩</button>
+          <button id="wd-preview" class="quiet" ${canLoad?"":"disabled"}>试练三轮 · 不计成绩</button>
           <button id="wd-start" ${local.drafts.extra?'disabled':''}>额外听写 · ${extra.length||7} 词</button>
           ${weak.length?`<button id="wd-weak" ${local.drafts.extra?'disabled':''}>只练错词 · ${weak.length} 词</button>`:''}
           </div><p class="wd-note">额外听写覆盖完整词库，只计入练过的词。每日任务不变。</p>
@@ -532,6 +520,12 @@ window.Dictation = (() => {
       if(parent)return;
       on('#wd-daily',()=>{if(today()!==now)return menu();start(daily,true,false,'daily')});
       on('#wd-recap',()=>result(done));
+      on('#wd-replay',()=>{
+        if(today()!==now)return menu();
+        trial=true;bank='daily';
+        session={replay:true,order:shuffle(daily),stage:'cloze',cursor:0,triple:true,answers:daily.map(word=>({word}))};
+        contextQuestion();
+      });
       on('#wd-preview',()=>start(shuffle(dailyPool.filter(w=>!daily.includes(w))).slice(0,3),true,true));
       on('#wd-start',()=>start(extra.length?extra:shuffle(pool.length?pool:names).slice(0,7)));
       on('#wd-weak',()=>start(weak));
@@ -639,53 +633,86 @@ window.Dictation = (() => {
       const d=session, meaning=d.stage==='meaning', i=d.cursor, n=d.order.length;
       const word=d.order[i], row=d.answers.find(a=>a.word===word);
       const [,gloss,example]=lookup.get(word);
-      const sentence=classroomBlanks[word]||example.replace(new RegExp('\\b'+word+'\\b','i'),'_____');
-      const alternatives=[...new Set([...shuffle(d.order),...shuffle(names)].map(w=>lookup.get(w)[1]))];
-      const choices=shuffle([gloss,...alternatives.filter(g=>g!==gloss).slice(0,3)]);
-      const heading=meaning?'选出这个词在句中的意思':'用本组学过的词填空';
+      let submitted=false;
+      const [sentence,zh,...others]=clozeBank[word]||[];
+      if(!meaning&&!sentence){
+        paint('<p>这道题还没加载好，请联网刷新后继续。</p><button id="wd-pause">返回</button>');
+        on('#wd-pause',menu);return;
+      }
+      const choices=meaning
+        ? shuffle([gloss,...[...new Set([...shuffle(d.order),...shuffle(names)].map(w=>lookup.get(w)[1]))].filter(g=>g!==gloss).slice(0,3)])
+        : shuffle([word,...others]);
+      const heading=meaning?'选出这个词在句中的意思':'选一个最合适的词填空';
       const body=meaning?`<h2 lang="en">${esc(word)}</h2><p lang="en" class="wd-example">${esc(example)}</p>
         <div class="wd-choices">${choices.map((g,j)=>`<button id="wd-option-${j}">${esc(g)}</button>`).join('')}</div>`:
-        `<p class="wd-example" lang="en">${esc(sentence)}</p>
-        <form id="wd-form" autocomplete="off"><input id="wd-answer" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" lang="en" maxlength="60" placeholder="输入空缺的英文" aria-label="填入单词" required>
-        <div class="wd-controls"><button type="submit" class="primary">提交　↵</button><button id="wd-show" type="button" class="quiet">还不会</button></div></form>`;
+        `<p id="wd-cloze" class="wd-example" lang="en">${esc(sentence)}</p>
+         <div class="wd-hints"><span>长按英文句子看提示</span><button id="wd-hint" aria-controls="wd-zh" aria-expanded="false">看中文</button></div>
+         <div id="wd-zh" class="wd-zh" aria-live="polite" hidden></div>
+         <div class="wd-choices wd-abcd" lang="en">${choices.map((g,j)=>`<button id="wd-option-${j}"><b>${'ABCD'[j]}</b> ${esc(g)}</button>`).join('')}</div>
+         <div class="wd-note">点击选项，或按键盘 A / B / C / D</div>`;
       paint(`<div class="row between"><div class="eyebrow">${stageLabel(d)}　·　${i+1} / ${n}</div><button id="wd-pause" class="quiet">${trial?'退出试练':'暂停并返回'}</button></div>
         <div class="wd-bar"><i style="width:${100*i/n}%"></i></div>
         <div class="wd-box wd-quiz"><h3>${heading}</h3>${body}<div class="wd-note" id="wd-status" role="status"></div></div>`);
       on('#wd-pause',menu);
       function submit(typed){
-        const ok=meaning?typed===gloss:accepted(word,typed,sessionBank(word));
+        if(submitted||!active)return;
+        submitted=true;
+        const ok=typed===(meaning?gloss:word);
         const key=d.stage;
         row[key]??={first:typed,ok};
         let round, next='再试一次';
         if(ok){
           next='下一个词';
           if(++d.cursor===n){
-            if(meaning){advance('cloze');next='进入句子填空'}
+            if(meaning){advance('cloze');next='进入四选一填空'}
             else{round=finish();next='查看本轮成绩'}
           }
         }
         if(!round)storeDraft();
         paint(`<div class="wd-box wd-quiz">
           <div class="tag ${ok?'done':'draft'}">${ok?row[key].ok?'✓ 首答正确':'✓ 订正成功':'看一眼，再试一次'}</div>
-          <div class="wd-comparison">${!ok&&!meaning?compared(typed,word):`<div class="wd-solution">${esc(word)}</div>`}</div>
-          <p>${esc(gloss)}</p><div class="wd-example" lang="en">${esc(meaning?example:sentence.replace('_____',word==='furthermore'?'Furthermore':word))}</div>
+          <div class="wd-comparison">${!ok&&!meaning?`<p>你选了 ${esc(typed)}，这里用</p>`:''}<div class="wd-solution">${esc(word)}</div></div>
+          <p>${esc(gloss)}</p><div class="wd-example" lang="en">${meaning?esc(example):esc(sentence).replace('_____',`<strong>${esc(/(?:^|[.?!] )_____/.test(sentence)?word[0].toUpperCase()+word.slice(1):word)}</strong>`)}</div>
+          ${meaning?'':`<p class="wd-zh">${esc(zh).replace(/\[([^\]]+)\]/,'<strong>$1</strong>')}</p>`}
           <button class="primary" id="wd-next">${next}　↵</button></div>`);
         on('#wd-next',()=>round?result(round):contextQuestion());
         find('#wd-next').focus({preventScroll:true});
       }
-      if(meaning)choices.forEach((g,j)=>on('#wd-option-'+j,()=>submit(g)));
-      else{
-        const input=find('#wd-answer');input.focus({preventScroll:true});
-        find('#wd-form').onsubmit=e=>{
-          e.preventDefault();
-          const typed=norm(input.value);
-          if(!keyboard.test(typed)){find('#wd-status').textContent='请用英文键盘输入。';return}
-          submit(typed);
-        };
-        on('#wd-show',()=>submit(''));
-      }
+      choices.forEach((g,j)=>on('#wd-option-'+j,()=>submit(g)));
+      if(meaning)return;
+      const line=find('#wd-cloze'),hint=find('#wd-hint'),text=find('#wd-zh');
+      const show=visible=>{
+        text.textContent=visible?zh.replace(/\[[^\]]+\]/,'_____'):'';
+        text.hidden=!visible;
+        hint.textContent=visible?'收起中文':'看中文';
+        hint.setAttribute?.('aria-expanded',String(visible));
+      };
+      let timer,x,y;
+      const cancel=()=>{clearTimeout(timer);timer=null};
+      hint.onclick=()=>show(text.hidden);
+      line.onpointerdown=e=>{
+        cancel();
+        if(e.button!==0||e.isPrimary===false)return;
+        x=e.clientX;y=e.clientY;
+        timer=setTimeout(()=>show(true),450);
+      };
+      line.onpointermove=e=>{if(timer&&Math.hypot(e.clientX-x,e.clientY-y)>10)cancel()};
+      line.onpointerup=line.onpointerleave=line.onpointercancel=cancel;
+      line.oncontextmenu=e=>e.preventDefault();
+      const choose=e=>{
+        if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.isComposing||!/^([abcd])$/i.test(e.key))return;
+        e.preventDefault();submit(choices['ABCD'.indexOf(e.key.toUpperCase())]);
+      };
+      document.addEventListener?.('keydown',choose);
+      clearQuestion=()=>{cancel();document.removeEventListener?.('keydown',choose)};
     }
     function result(round){
+      if(trial&&session?.replay){
+        const n=session.answers.filter(a=>a.cloze.ok).length;
+        paint(`<div class="wd-box wd-quiz"><h2>今日填空重练完成</h2><p>首答正确 ${n} / ${session.answers.length} · 原有成绩不变</p>
+          <button class="primary" id="wd-done">回到单词训练</button></div>`);
+        on('#wd-done',menu);return;
+      }
       const remembered=memory(rounds()).learned.length;
       const answers=round.practices, triple=!!answers[0].cloze;
       const misses=answers.filter(a=>!correct(a)||a.meaning?.ok===false||a.cloze?.ok===false);
@@ -693,7 +720,7 @@ window.Dictation = (() => {
         <div class="wd-hero"><div><h2>${scores(answers)}</h2>
         <p>${trial?'试练结束，成绩不会保存。':misses.length?'已订正 '+misses.length+' 个词，明天再来试一试。':'全部一次答对，明天再来复习。'}</p>
         ${goHome&&!trial&&isDaily(round)?'<button id="wd-home">回到首页 · 查看集章 →</button> ':''}<button id="wd-done">回到单词训练</button></div>${wave}</div>
-        ${trial?'':`<p class="wd-total-note">目前已记住 <b>${remembered}</b> 个单词</p>`}
+        ${trial?'':`<p class="wd-total-note">本轮练了 <b>${answers.length}</b> 个词 · 累计已记住 <b>${remembered}</b> 个单词</p>`}
         <div class="wd-box"><h3>本轮回顾</h3>${review(answers)}</div>
         ${misses.length?'<button id="wd-redo" class="primary">再练本轮错词 · 不计成绩</button>':''}`);
       on('#wd-home',goHome);on('#wd-done',menu);on('#wd-redo',()=>start(misses.map(a=>a.word),triple,true));
@@ -715,10 +742,10 @@ window.Dictation = (() => {
       if(button&&!button.disabled)button.onclick();
     }
     return ()=>{
-      active=false;window.clearInterval?.(timer);
+      active=false;clearQuestion();window.clearInterval?.(timer);
       document.removeEventListener?.('visibilitychange',checkDay);
       window.removeEventListener('online',retry);stopVoice();
     };
   }
-  return {mount,dailyStatus,isWord,progress,plan,names,diff,norm,day,firstScore,banks,contexts,meta,accepted,prompt,keyboard,answerInfo,classroomBlanks,memory,dailyPlan,difficulty,isDaily,stageOf,voyage,seaChart};
+  return {mount,dailyStatus,isWord,progress,plan,names,diff,norm,day,firstScore,banks,contexts,meta,accepted,prompt,keyboard,answerInfo,memory,dailyPlan,difficulty,isDaily,stageOf,voyage,seaChart};
 })();

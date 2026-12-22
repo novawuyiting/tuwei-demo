@@ -1,14 +1,15 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const saved=new Map(),spoken=[],calls=[];
-const ctx=vm.createContext({crypto:require('node:crypto').webcrypto,console,
+let held,press;
+const ctx=vm.createContext({setTimeout:fn=>{held=fn;return 1},clearTimeout:()=>{held=null},crypto:require('node:crypto').webcrypto,console,
   addEventListener(){},removeEventListener(){},localStorage:{getItem:key=>saved.get(key)||null,setItem:(k,v)=>saved.set(k,v)},
   SpeechSynthesisUtterance:class {constructor(text){this.text=text}},
   speechSynthesis:{resume(){},cancel(){},getVoices:()=>[{lang:'en-AU',localService:true},{lang:'en-GB',localService:true}],speak:u=>spoken.push(u)},
-  document:{createElement:()=>({})}});
+  document:{createElement:()=>({}),addEventListener(k,f){if(k==='keydown')press=f},removeEventListener(k,f){if(press===f)press=null}}});
 ctx.window=ctx;
-for(const file of ['cefrj.js','word-context.js','dictation.js'])vm.runInContext(read(file),ctx);
-const {mount,progress,names,norm,banks,meta,contexts,accepted,prompt,keyboard,answerInfo,classroomBlanks}=ctx.Dictation;
+for(const file of ['cefrj.js','word-context.js','cloze.js','dictation.js'])vm.runInContext(read(file),ctx);
+const {mount,progress,names,norm,banks,meta,contexts,accepted,prompt,keyboard,answerInfo}=ctx.Dictation;
 const root={set innerHTML(v){this.html=v;this.nodes={}},querySelector(sel){
  const id=sel.slice(1);if(!this.html.includes('id="'+id+'"')&&sel!=='[data-sync]')return null;
  return this.nodes[sel]??={textContent:'',value:'',focus(){},append(){}};
@@ -19,7 +20,19 @@ const type=value=>{root.querySelector('#wd-answer').value=value;root.querySelect
 const counts={A1:1066,A2:1244,B1:2140,B2:2417};
 assert.equal(ctx.CEFRJ.reduce((n,r)=>n+r.length-1,0),7799);
 assert.equal(meta.size,6867);
-const blank=(w,b)=>classroomBlanks[w]||answerInfo(w,b)[2].replace(new RegExp('\\b'+w+'\\b','i'),'_____');
+const blank=w=>ctx.WordCloze[w][0];
+assert.equal(Object.keys(ctx.WordCloze).length,319);
+for(const w of new Set(Object.values(contexts).flat())){
+  const [en,zh,...others]=ctx.WordCloze[w];
+  assert.equal(en.split('_____').length,2,w);
+  assert.match(zh,/^[^\[\]]*\[[^\[\]]+\][^\[\]]*$/,w);
+  assert.equal(others.length,3);
+  assert.equal(new Set([w,...others].map(norm)).size,4);
+  for(const opt of others){
+    assert.ok(!accepted(w,opt,meta.get(w).level));
+    assert.ok(!new RegExp('\\b'+opt+'\\b','i').test(en),w+' '+opt);
+  }
+}
 for(const [b,n] of Object.entries(counts)){
   assert.equal(banks[b].length,n);
   for(const w of banks[b]){
@@ -57,8 +70,26 @@ function meaning(miss){
 function fill(batch,b,miss){
   const item=batch.find(w=>root.html.includes(blank(w,b).replaceAll("'","&#39;")));
   assert.ok(item,'cloze must match a studied word');
-  if(miss){type('xxxx');hit('next')}
-  type(item);hit('next');
+  const options=()=>opt().map((x,i)=>{
+    assert.ok(x.startsWith('<b>'+'ABCD'[i]+'</b> '));
+    return x.split(' ')[1];
+  });
+  assert.equal(options().length,4);
+  assert.ok(options().includes(item));
+  assert.ok(!root.querySelector('#wd-answer'));
+  const hint=root.querySelector('#wd-zh'),line=root.querySelector('#wd-cloze');
+  assert.match(root.html,/id="wd-zh"[^>]*hidden><\/div>/);
+  line.onpointerdown({button:0,clientX:1,clientY:1});
+  line.onpointermove({clientX:1,clientY:45});assert.equal(held,null);
+  line.onpointerdown({button:0,clientX:1,clientY:1});held();line.onpointerup();
+  assert.equal(hint.textContent,ctx.WordCloze[item][1].replace(/\[.*?\]/,'_____'));
+  hit('hint');assert.ok(hint.hidden);
+  hit('hint');assert.ok(!hint.hidden);
+  if(miss){hit('option-'+options().findIndex(x=>x!==item));assert.equal(press,null);hit('next')}
+  press({key:'abcd'[options().indexOf(item)],preventDefault(){}});
+  assert.equal(press,null);
+  assert.ok(root.html.includes(ctx.WordCloze[item][1].replace('[','<strong>').replace(']','</strong>')));
+  hit('next');
   return item;
 }
 function listen(n,b){
@@ -137,7 +168,15 @@ function listen(n,b){
   hit('done');
   assert.ok(root.html.includes('今天的 7 个词练完了'));
   assert.ok(!root.html.includes('id="wd-daily"'));
-  hit('recap');hit('done');
+  assert.match(root.html,/今天练了 <b>\d+<\/b> 词 · 累计练过/);
+  assert.match(root.querySelector('#wd-port-log').innerHTML,/这一站练过/);
+  assert.match(root.querySelector('[data-sync]').textContent,/已同步/);
+  const original=JSON.stringify([cloud,[...saved]]);
+  hit('replay');
+  for(let i=0;i<7;i++)fill(todayList,undefined,i===0);
+  assert.ok(root.html.includes('首答正确 6 / 7 · 原有成绩不变'));
+  assert.equal(JSON.stringify([cloud,[...saved]]),original);
+  hit('done');hit('recap');hit('done');
   close();let returned=false;
   close=mount({root,member:student,cloud,task:true,goHome:()=>{returned=true}});
   hit('home');assert.ok(returned);
@@ -158,7 +197,7 @@ function listen(n,b){
     }
     const list=await service.list(mom.member);
     assert.equal(list.records.length,6);assert.ok(list.records.some(ctx.Dictation.isDaily));assert.equal(list.statistics.checkinDays,0);
-    assert.ok(list.records.find(r=>r.practices[0].bank==='class').practices.some(a=>a.cloze.first==='xxxx'&&!a.cloze.ok));
+    assert.ok(list.records.find(r=>r.practices[0].bank==='class').practices.some(a=>ctx.WordCloze[a.word].slice(2).includes(a.cloze.first)&&!a.cloze.ok));
   }
   console.log('Passed all CEFR-J entries, variants, 3-stage classroom and four levels, paused sessions, preview isolation, family history.');
 })().catch(e=>{console.error(e);process.exitCode=1});
